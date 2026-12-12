@@ -4,19 +4,24 @@ import android.content.Context
 import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Assessment
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -33,6 +38,7 @@ import com.example.ui.theme.DeliveryBlue
 import com.example.ui.theme.HoldAmber
 import com.example.ui.theme.ReturnGreen
 import com.example.util.ReportPdfGenerator
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -43,8 +49,11 @@ fun ReportsScreen(
 ) {
     val context = LocalContext.current
     val strings = LocalAppStrings.current
+    val coroutineScope = rememberCoroutineScope()
     var selectedShopId by remember { mutableStateOf<Long?>(null) }
     var expandedShopDropdown by remember { mutableStateOf(false) }
+    var showShareSheet by remember { mutableStateOf(false) }
+    var isExporting by remember { mutableStateOf(false) }
 
     val selectedShopName = remember(selectedShopId, shops, strings) {
         if (selectedShopId == null) strings.allShops
@@ -72,27 +81,63 @@ fun ReportsScreen(
     val roundedReturn = Math.round(returnSum * 10.0) / 10.0
     val roundedHold = Math.round((deliverySum - returnSum) * 10.0) / 10.0
 
-    fun extractPdfReport(ctx: Context) {
-        try {
-            val pdfUri = ReportPdfGenerator.generateStatementPdf(
-                context = ctx,
-                shopName = selectedShopName,
-                rows = statementRows,
-                totalDelivery = roundedDelivery,
-                totalReturn = roundedReturn,
-                currentHold = roundedHold,
-                strings = strings,
-                isAllShops = selectedShopId == null
-            )
-            val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                type = "application/pdf"
-                putExtra(Intent.EXTRA_STREAM, pdfUri)
-                putExtra(Intent.EXTRA_SUBJECT, "KKY SILVERS - $selectedShopName")
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    fun sharePdfReport(ctx: Context) {
+        if (isExporting) return
+        isExporting = true
+        coroutineScope.launch {
+            try {
+                val pdfUri = ReportPdfGenerator.generateStatementPdf(
+                    context = ctx,
+                    shopName = selectedShopName,
+                    rows = statementRows,
+                    totalDelivery = roundedDelivery,
+                    totalReturn = roundedReturn,
+                    currentHold = roundedHold,
+                    strings = strings,
+                    isAllShops = selectedShopId == null
+                )
+                val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = "application/pdf"
+                    putExtra(Intent.EXTRA_STREAM, pdfUri)
+                    putExtra(Intent.EXTRA_SUBJECT, "KKY SILVERS - $selectedShopName")
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                ctx.startActivity(Intent.createChooser(sendIntent, strings.pdfShareTitle))
+            } catch (e: Exception) {
+                Toast.makeText(ctx, strings.pdfFailedMessage(e.localizedMessage ?: ""), Toast.LENGTH_LONG).show()
+            } finally {
+                isExporting = false
             }
-            ctx.startActivity(Intent.createChooser(sendIntent, strings.pdfShareTitle))
-        } catch (e: Exception) {
-            Toast.makeText(ctx, strings.pdfFailedMessage(e.localizedMessage ?: ""), Toast.LENGTH_LONG).show()
+        }
+    }
+
+    fun shareImageReport(ctx: Context) {
+        if (isExporting) return
+        isExporting = true
+        coroutineScope.launch {
+            try {
+                val imgUri = ReportPdfGenerator.generateStatementImage(
+                    context = ctx,
+                    shopName = selectedShopName,
+                    rows = statementRows,
+                    totalDelivery = roundedDelivery,
+                    totalReturn = roundedReturn,
+                    currentHold = roundedHold,
+                    strings = strings,
+                    isAllShops = selectedShopId == null
+                )
+                val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = "image/png"
+                    putExtra(Intent.EXTRA_STREAM, imgUri)
+                    putExtra(Intent.EXTRA_SUBJECT, "KKY SILVERS - $selectedShopName")
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                ctx.startActivity(Intent.createChooser(sendIntent, strings.imageShareTitle))
+            } catch (e: Exception) {
+                Toast.makeText(ctx, strings.pdfFailedMessage(e.localizedMessage ?: ""), Toast.LENGTH_LONG).show()
+            } finally {
+                isExporting = false
+            }
         }
     }
 
@@ -138,29 +183,28 @@ fun ReportsScreen(
                 )
             }
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            Button(
+                onClick = { showShareSheet = true },
+                enabled = !isExporting,
+                shape = RoundedCornerShape(10.dp),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
             ) {
-                FilledTonalIconButton(onClick = { shareTextReport(context) }) {
+                if (isExporting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(strings.generatingReport, fontSize = 12.sp)
+                } else {
                     Icon(
                         imageVector = Icons.Default.Share,
-                        contentDescription = strings.shareTextStatement
-                    )
-                }
-
-                Button(
-                    onClick = { extractPdfReport(context) },
-                    shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.PictureAsPdf,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(strings.extractPdf)
+                    Text(strings.shareReport)
                 }
             }
         }
@@ -287,6 +331,113 @@ fun ReportsScreen(
                         }
                     }
                 }
+            }
+        }
+    }
+
+    if (showShareSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showShareSheet = false }
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = strings.shareOptionsTitle,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+
+                ShareOptionItem(
+                    icon = Icons.Default.Image,
+                    title = strings.shareAsImage,
+                    subtitle = strings.shareAsImageDesc,
+                    iconTint = DeliveryBlue,
+                    onClick = {
+                        showShareSheet = false
+                        shareImageReport(context)
+                    }
+                )
+
+                ShareOptionItem(
+                    icon = Icons.Default.PictureAsPdf,
+                    title = strings.shareAsPdf,
+                    subtitle = strings.shareAsPdfDesc,
+                    iconTint = Color(0xFFDC2626),
+                    onClick = {
+                        showShareSheet = false
+                        sharePdfReport(context)
+                    }
+                )
+
+                ShareOptionItem(
+                    icon = Icons.Default.Description,
+                    title = strings.shareAsText,
+                    subtitle = strings.shareAsTextDesc,
+                    iconTint = ReturnGreen,
+                    onClick = {
+                        showShareSheet = false
+                        shareTextReport(context)
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ShareOptionItem(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    iconTint: Color,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(iconTint.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = title,
+                    tint = iconTint,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            Spacer(modifier = Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }

@@ -9,6 +9,7 @@ import com.example.data.model.TransactionType
 import com.example.ui.localization.AppLanguage
 import com.example.ui.localization.EnglishStrings
 import com.example.ui.localization.TamilStrings
+import com.example.util.ReportPdfGenerator
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -130,5 +131,37 @@ class ExampleRobolectricTest {
     assertTrue(tamilReport.contains("அனைத்து கடைகள்"))
     assertTrue(tamilReport.contains("கொடுத்தல்"))
     assertTrue(tamilReport.contains("Balance(g)"))
+  }
+
+  @Test
+  fun `test variable height pdf pagination`() {
+    val heights = listOf(76f, 76f, 26f, 76f, 76f)
+    val pages = ReportPdfGenerator.paginateRows(
+      rowCount = heights.size,
+      rowHeights = heights,
+      page1StartY = 164f,
+      nextPageStartY = 62f,
+      maxContentY = 350f
+    )
+    // Page 1 available: 350 - 164 = 186 -> fits 76 + 76 + 26 = 178
+    // Page 2 fits remaining 76 + 76 = 152
+    assertEquals(2, pages.size)
+    assertEquals(listOf(0, 1, 2), pages[0])
+    assertEquals(listOf(3, 4), pages[1])
+
+    val rows = listOf(
+      com.example.data.model.StatementRow(
+        Transaction(id = 1, date = "2026-07-23", shopId = 1, shopName = "Shop A", type = TransactionType.DELIVERY.label, weight = 100.0, touch = 70.0, pureWeight = 70.0, imageUri = "https://example.com/bill.jpg"),
+        runningBalance = 70.0
+      ),
+      com.example.data.model.StatementRow(
+        Transaction(id = 2, date = "2026-07-24", shopId = 1, shopName = "Shop A", type = TransactionType.DELIVERY.label, weight = 100.0, touch = 70.0, pureWeight = 70.0, imageUri = ""),
+        runningBalance = 140.0
+      )
+    )
+    assertEquals(listOf(76f, 34f), ReportPdfGenerator.computeRowHeights(rows, showShopInRows = true, includeImages = true))
+    assertEquals(listOf(76f, 26f), ReportPdfGenerator.computeRowHeights(rows, showShopInRows = false, includeImages = true))
+    assertEquals(listOf(34f, 34f), ReportPdfGenerator.computeRowHeights(rows, showShopInRows = true, includeImages = false))
+    assertEquals(listOf(26f, 26f), ReportPdfGenerator.computeRowHeights(rows, showShopInRows = false, includeImages = false))
   }
 }

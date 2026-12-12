@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material.icons.filled.Store
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,12 +43,15 @@ import com.example.ui.theme.SilverPrimary
 import com.example.data.model.Product
 import com.example.ui.localization.LocalAppStrings
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DashboardScreen(
     summary: HoldSummary,
     shops: List<Shop>,
     products: List<Product> = emptyList(),
     transactions: List<Transaction>,
+    isRefreshing: Boolean = false,
+    onRefresh: () -> Unit = {},
     onNavigateToTransactions: () -> Unit,
     onNavigateToShops: () -> Unit,
     onNavigateToShopDetail: (Long) -> Unit,
@@ -109,7 +113,11 @@ fun DashboardScreen(
         }
     }
 
-    Box(modifier = modifier.fillMaxSize()) {
+    PullToRefreshBox(
+        isRefreshing = isRefreshing,
+        onRefresh = onRefresh,
+        modifier = modifier.fillMaxSize()
+    ) {
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()

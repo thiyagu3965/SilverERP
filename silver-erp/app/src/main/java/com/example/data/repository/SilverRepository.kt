@@ -11,12 +11,15 @@ import com.example.data.model.TransactionType
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 class SilverRepository(
     private val shopDao: ShopDao,
     private val productDao: ProductDao,
     private val transactionDao: TransactionDao
 ) {
+    private val remoteSyncMutex = Mutex()
     val allShops: Flow<List<Shop>> = shopDao.getAllShops()
     val allProducts: Flow<List<Product>> = productDao.getAllProducts()
     val allTransactions: Flow<List<Transaction>> = transactionDao.getAllTransactions()
@@ -78,7 +81,7 @@ class SilverRepository(
         productDao.deleteAllProducts()
     }
 
-    suspend fun saveShopsFromRemote(shops: List<Shop>) {
+    suspend fun saveShopsFromRemote(shops: List<Shop>) = remoteSyncMutex.withLock {
         val existingShops = shopDao.getAllShops().first()
         shops.forEach { remote ->
             val match = existingShops.find { it.id == remote.id || it.shopName.equals(remote.shopName, ignoreCase = true) }
@@ -101,7 +104,7 @@ class SilverRepository(
         }
     }
 
-    suspend fun saveProductsFromRemote(products: List<Product>) {
+    suspend fun saveProductsFromRemote(products: List<Product>) = remoteSyncMutex.withLock {
         val existingProducts = productDao.getAllProducts().first()
         products.forEach { remote ->
             val match = existingProducts.find { it.id == remote.id || it.productName.equals(remote.productName, ignoreCase = true) }
@@ -123,7 +126,7 @@ class SilverRepository(
         }
     }
 
-    suspend fun saveTransactionsFromRemote(transactions: List<Transaction>) {
+    suspend fun saveTransactionsFromRemote(transactions: List<Transaction>) = remoteSyncMutex.withLock {
         val existingTxs = transactionDao.getAllTransactions().first()
         transactions.forEach { remote ->
             val match = existingTxs.find { local ->

@@ -48,6 +48,9 @@ class SilverViewModel(application: Application) : AndroidViewModel(application) 
 
     val syncStatus: StateFlow<SyncStatus> = firebaseSyncManager.syncStatus
 
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+
     init {
         // Start real-time Firebase Firestore synchronization listener
         firebaseSyncManager.startRealtimeSync(
@@ -95,12 +98,37 @@ class SilverViewModel(application: Application) : AndroidViewModel(application) 
         firebaseSyncManager.stopRealtimeSync()
     }
 
+    fun refreshFromCloud() {
+        if (_isRefreshing.value) return
+        viewModelScope.launch {
+            _isRefreshing.value = true
+            try {
+                val remote = firebaseSyncManager.pullAllFromRest(updateStatus = true)
+                if (remote != null) {
+                    if (remote.shops.isNotEmpty()) repository.saveShopsFromRemote(remote.shops)
+                    if (remote.products.isNotEmpty()) repository.saveProductsFromRemote(remote.products)
+                    if (remote.transactions.isNotEmpty()) repository.saveTransactionsFromRemote(remote.transactions)
+                }
+            } finally {
+                _isRefreshing.value = false
+            }
+        }
+    }
+
     fun syncToFirebase() {
         viewModelScope.launch {
             val currentShops = repository.allShops.first()
             val currentProducts = repository.allProducts.first()
             val currentTxs = repository.allTransactions.first()
-            firebaseSyncManager.syncAllData(currentShops, currentProducts, currentTxs)
+            if (currentShops.isNotEmpty() || currentProducts.isNotEmpty() || currentTxs.isNotEmpty()) {
+                firebaseSyncManager.syncAllData(currentShops, currentProducts, currentTxs)
+            }
+            val remote = firebaseSyncManager.pullAllFromRest(updateStatus = true)
+            if (remote != null) {
+                if (remote.shops.isNotEmpty()) repository.saveShopsFromRemote(remote.shops)
+                if (remote.products.isNotEmpty()) repository.saveProductsFromRemote(remote.products)
+                if (remote.transactions.isNotEmpty()) repository.saveTransactionsFromRemote(remote.transactions)
+            }
         }
     }
 

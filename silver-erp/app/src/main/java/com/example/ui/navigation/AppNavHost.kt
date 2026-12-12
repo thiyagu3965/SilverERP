@@ -65,6 +65,7 @@ fun MainAppStructure(
     val transactions by silverViewModel.transactions.collectAsState()
     val holdSummary by silverViewModel.holdSummary.collectAsState()
     val syncStatus by silverViewModel.syncStatus.collectAsState()
+    val isRefreshing by silverViewModel.isRefreshing.collectAsState()
     val currentLanguage by silverViewModel.language.collectAsState()
 
     val strings = remember(currentLanguage) {
@@ -169,6 +170,8 @@ fun MainAppStructure(
                     shops = shops,
                     products = products,
                     transactions = transactions,
+                    isRefreshing = isRefreshing,
+                    onRefresh = { silverViewModel.refreshFromCloud() },
                     onNavigateToTransactions = { navController.navigate(Screen.Transactions.route) },
                     onNavigateToShops = { navController.navigate(Screen.Shops.route) },
                     onNavigateToShopDetail = { shopId ->
