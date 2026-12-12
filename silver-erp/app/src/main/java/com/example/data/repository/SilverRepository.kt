@@ -81,12 +81,15 @@ class SilverRepository(
         productDao.deleteAllProducts()
     }
 
-    suspend fun saveShopsFromRemote(shops: List<Shop>) = remoteSyncMutex.withLock {
+    suspend fun saveShopsFromRemote(shops: List<Shop>, skipIds: Set<Long> = emptySet()) = remoteSyncMutex.withLock {
         val existingShops = shopDao.getAllShops().first()
         shops.forEach { remote ->
+            if (remote.id in skipIds) return@forEach
             val match = existingShops.find { it.id == remote.id || it.shopName.equals(remote.shopName, ignoreCase = true) }
             if (match != null) {
-                shopDao.updateShop(remote.copy(id = match.id))
+                if (match.id !in skipIds) {
+                    shopDao.updateShop(remote.copy(id = match.id))
+                }
             } else {
                 shopDao.insertShop(remote)
             }
@@ -104,12 +107,15 @@ class SilverRepository(
         }
     }
 
-    suspend fun saveProductsFromRemote(products: List<Product>) = remoteSyncMutex.withLock {
+    suspend fun saveProductsFromRemote(products: List<Product>, skipIds: Set<Long> = emptySet()) = remoteSyncMutex.withLock {
         val existingProducts = productDao.getAllProducts().first()
         products.forEach { remote ->
+            if (remote.id in skipIds) return@forEach
             val match = existingProducts.find { it.id == remote.id || it.productName.equals(remote.productName, ignoreCase = true) }
             if (match != null) {
-                productDao.updateProduct(remote.copy(id = match.id))
+                if (match.id !in skipIds) {
+                    productDao.updateProduct(remote.copy(id = match.id))
+                }
             } else {
                 productDao.insertProduct(remote)
             }
@@ -126,23 +132,35 @@ class SilverRepository(
         }
     }
 
-    suspend fun saveTransactionsFromRemote(transactions: List<Transaction>) = remoteSyncMutex.withLock {
+    suspend fun saveTransactionsFromRemote(transactions: List<Transaction>, skipIds: Set<Long> = emptySet()) = remoteSyncMutex.withLock {
+        val existingShops = shopDao.getAllShops().first()
         val existingTxs = transactionDao.getAllTransactions().first()
         transactions.forEach { remote ->
+            if (remote.id in skipIds) return@forEach
+            val resolvedShopId = existingShops.find { it.id == remote.shopId }?.id
+                ?: existingShops.find { it.shopName.equals(remote.shopName, ignoreCase = true) }?.id
+                ?: remote.shopId
+            val normalizedRemote = if (resolvedShopId != remote.shopId) {
+                remote.copy(shopId = resolvedShopId)
+            } else {
+                remote
+            }
             val match = existingTxs.find { local ->
-                local.id == remote.id || (
-                    local.date == remote.date &&
-                    local.shopName.equals(remote.shopName, ignoreCase = true) &&
-                    local.type == remote.type &&
-                    local.weight == remote.weight &&
-                    local.pureWeight == remote.pureWeight
+                local.id == normalizedRemote.id || (
+                    local.date == normalizedRemote.date &&
+                    local.shopName.equals(normalizedRemote.shopName, ignoreCase = true) &&
+                    local.type == normalizedRemote.type &&
+                    local.weight == normalizedRemote.weight &&
+                    local.pureWeight == normalizedRemote.pureWeight
                 )
             }
             if (match != null) {
-                val mergedImage = if (remote.imageUri.isNotBlank()) remote.imageUri else match.imageUri
-                transactionDao.updateTransaction(remote.copy(id = match.id, imageUri = mergedImage))
+                if (match.id !in skipIds) {
+                    val mergedImage = if (normalizedRemote.imageUri.isNotBlank()) normalizedRemote.imageUri else match.imageUri
+                    transactionDao.updateTransaction(normalizedRemote.copy(id = match.id, imageUri = mergedImage))
+                }
             } else {
-                transactionDao.insertTransaction(remote)
+                transactionDao.insertTransaction(normalizedRemote)
             }
         }
         // Remove exact duplicate transactions locally

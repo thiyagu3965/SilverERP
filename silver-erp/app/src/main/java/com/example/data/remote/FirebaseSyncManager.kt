@@ -16,11 +16,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -62,7 +67,8 @@ class FirebaseSyncManager {
         private const val COLLECTION_PRODUCTS = "products"
         private const val COLLECTION_TRANSACTIONS = "transactions"
         private const val STORAGE_BUCKET_URL = "gs://kkysilversalem.firebasestorage.app"
-        private const val FIRESTORE_SDK_TIMEOUT_MS = 4000L
+        private const val FIRESTORE_SDK_TIMEOUT_MS = 2500L
+        private const val REST_POLL_INTERVAL_MS = 12000L
 
         init {
             // Prefer IPv4 on dual-stack networks where IPv6 blackholes gRPC traffic
@@ -72,24 +78,31 @@ class FirebaseSyncManager {
             } catch (_: Exception) {
             }
         }
-    }
 
-    private val ipv4FirstDns = object : Dns {
-        override fun lookup(hostname: String): List<InetAddress> {
-            return Dns.SYSTEM.lookup(hostname).sortedBy { addr ->
-                if (addr is Inet4Address) 0 else 1
+        val ipv4FirstDns: Dns = object : Dns {
+            override fun lookup(hostname: String): List<InetAddress> {
+                return Dns.SYSTEM.lookup(hostname).sortedBy { addr ->
+                    if (addr is Inet4Address) 0 else 1
+                }
             }
+        }
+
+        val sharedHttpClient: OkHttpClient by lazy {
+            OkHttpClient.Builder()
+                .dns(ipv4FirstDns)
+                .connectTimeout(10, TimeUnit.SECONDS)
+                .readTimeout(20, TimeUnit.SECONDS)
+                .writeTimeout(20, TimeUnit.SECONDS)
+                .build()
         }
     }
 
-    private val httpClient: OkHttpClient by lazy {
-        OkHttpClient.Builder()
-            .dns(ipv4FirstDns)
-            .connectTimeout(12, TimeUnit.SECONDS)
-            .readTimeout(20, TimeUnit.SECONDS)
-            .writeTimeout(20, TimeUnit.SECONDS)
-            .build()
-    }
+    private val httpClient: OkHttpClient
+        get() = sharedHttpClient
+
+    @Volatile
+    var isGrpcHealthy: Boolean? = null
+        private set
 
     private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
 
@@ -139,30 +152,53 @@ class FirebaseSyncManager {
         onTransactionsReceived: (List<Transaction>) -> Unit,
         onShopsRemoved: (List<Long>) -> Unit = {},
         onProductsRemoved: (List<Long>) -> Unit = {},
-        onTransactionsRemoved: (List<Long>) -> Unit = {}
+        onTransactionsRemoved: (List<Long>) -> Unit = {},
+        onRestPollCycle: (suspend () -> Unit)? = null
     ) {
         try {
-            // 1. Immediate REST pull (IPv4-first) as resilient bootstrap
+            // 1. Immediate REST sync + periodic REST fallback whenever gRPC is unavailable (e.g. broken IPv6 WiFi)
             restSyncJob?.cancel()
             restSyncJob = CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-                val snapshot = pullAllFromRest()
-                if (snapshot != null) {
-                    if (snapshot.shops.isNotEmpty()) onShopsReceived(snapshot.shops)
-                    if (snapshot.products.isNotEmpty()) onProductsReceived(snapshot.products)
-                    if (snapshot.transactions.isNotEmpty()) onTransactionsReceived(snapshot.transactions)
-                    _syncStatus.value = SyncStatus.Success("Real-time sync active", getFormattedTime())
+                if (onRestPollCycle != null) {
+                    onRestPollCycle.invoke()
+                } else {
+                    val snapshot = pullAllFromRest(updateStatus = true)
+                    if (snapshot != null) {
+                        if (snapshot.shops.isNotEmpty()) onShopsReceived(snapshot.shops)
+                        if (snapshot.products.isNotEmpty()) onProductsReceived(snapshot.products)
+                        if (snapshot.transactions.isNotEmpty()) onTransactionsReceived(snapshot.transactions)
+                    }
+                }
+
+                while (isActive) {
+                    delay(REST_POLL_INTERVAL_MS)
+                    if (isGrpcHealthy != true) {
+                        if (onRestPollCycle != null) {
+                            onRestPollCycle.invoke()
+                        } else {
+                            val snapshot = pullAllFromRest(updateStatus = false)
+                            if (snapshot != null) {
+                                if (snapshot.shops.isNotEmpty()) onShopsReceived(snapshot.shops)
+                                if (snapshot.products.isNotEmpty()) onProductsReceived(snapshot.products)
+                                if (snapshot.transactions.isNotEmpty()) onTransactionsReceived(snapshot.transactions)
+                                _syncStatus.value = SyncStatus.Success("Cloud sync active", getFormattedTime())
+                            }
+                        }
+                    }
                 }
             }
 
-            // 2. Real-time Firestore gRPC listeners
+            // 2. Real-time Firestore gRPC listeners (only process confirmed server snapshots, not stale local SDK cache)
             shopListener?.remove()
             shopListener = firestore.collection(COLLECTION_SHOPS)
                 .addSnapshotListener { snapshot, error ->
                     if (error != null) {
+                        isGrpcHealthy = false
                         Log.e(TAG, "Shops listener error", error)
                         return@addSnapshotListener
                     }
-                    if (snapshot != null) {
+                    if (snapshot != null && !snapshot.metadata.isFromCache) {
+                        isGrpcHealthy = true
                         val removedIds = snapshot.documentChanges
                             .filter { it.type == DocumentChange.Type.REMOVED }
                             .mapNotNull { it.document.getLong("id") ?: it.document.id.toLongOrNull() }
@@ -197,10 +233,12 @@ class FirebaseSyncManager {
             productListener = firestore.collection(COLLECTION_PRODUCTS)
                 .addSnapshotListener { snapshot, error ->
                     if (error != null) {
+                        isGrpcHealthy = false
                         Log.e(TAG, "Products listener error", error)
                         return@addSnapshotListener
                     }
-                    if (snapshot != null) {
+                    if (snapshot != null && !snapshot.metadata.isFromCache) {
+                        isGrpcHealthy = true
                         val removedIds = snapshot.documentChanges
                             .filter { it.type == DocumentChange.Type.REMOVED }
                             .mapNotNull { it.document.getLong("id") ?: it.document.id.toLongOrNull() }
@@ -232,10 +270,12 @@ class FirebaseSyncManager {
             transactionListener = firestore.collection(COLLECTION_TRANSACTIONS)
                 .addSnapshotListener { snapshot, error ->
                     if (error != null) {
+                        isGrpcHealthy = false
                         Log.e(TAG, "Transactions listener error", error)
                         return@addSnapshotListener
                     }
-                    if (snapshot != null) {
+                    if (snapshot != null && !snapshot.metadata.isFromCache) {
+                        isGrpcHealthy = true
                         val removedIds = snapshot.documentChanges
                             .filter { it.type == DocumentChange.Type.REMOVED }
                             .mapNotNull { it.document.getLong("id") ?: it.document.id.toLongOrNull() }
@@ -438,7 +478,12 @@ class FirebaseSyncManager {
             requestBuilder.addHeader("x-goog-api-key", apiKey)
         }
         httpClient.newCall(requestBuilder.build()).execute().use { response ->
-            return response.isSuccessful
+            if (!response.isSuccessful) {
+                val errBody = response.body?.string() ?: ""
+                Log.e(TAG, "REST PATCH $collection/$docId failed HTTP ${response.code}: $errBody")
+                return false
+            }
+            return true
         }
     }
 
@@ -449,18 +494,33 @@ class FirebaseSyncManager {
             requestBuilder.addHeader("x-goog-api-key", apiKey)
         }
         httpClient.newCall(requestBuilder.build()).execute().use { response ->
-            return response.isSuccessful || response.code == 404
+            if (!response.isSuccessful && response.code != 404) {
+                val errBody = response.body?.string() ?: ""
+                Log.e(TAG, "REST DELETE $collection/$docId failed HTTP ${response.code}: $errBody")
+                return false
+            }
+            return true
         }
     }
 
     private suspend fun writeDocumentWithFallback(collection: String, docId: String, map: Map<String, Any>) {
-        val sdkSucceeded = try {
-            withTimeoutOrNull(FIRESTORE_SDK_TIMEOUT_MS) {
-                firestore.collection(collection).document(docId).set(map).await()
-                true
-            } ?: false
-        } catch (e: Exception) {
-            Log.w(TAG, "Firestore SDK write failed for $collection/$docId, trying REST fallback", e)
+        val sdkSucceeded = if (isGrpcHealthy != false) {
+            try {
+                withTimeoutOrNull(FIRESTORE_SDK_TIMEOUT_MS) {
+                    firestore.collection(collection).document(docId).set(map).await()
+                    isGrpcHealthy = true
+                    true
+                } ?: run {
+                    isGrpcHealthy = false
+                    Log.w(TAG, "Firestore SDK write timed out for $collection/$docId, switching to REST fallback")
+                    false
+                }
+            } catch (e: Exception) {
+                isGrpcHealthy = false
+                Log.w(TAG, "Firestore SDK write failed for $collection/$docId, switching to REST fallback", e)
+                false
+            }
+        } else {
             false
         }
 
@@ -472,26 +532,37 @@ class FirebaseSyncManager {
         }
     }
 
-    private suspend fun deleteDocumentWithFallback(collection: String, docId: String) {
-        val sdkSucceeded = try {
-            withTimeoutOrNull(FIRESTORE_SDK_TIMEOUT_MS) {
-                firestore.collection(collection).document(docId).delete().await()
-                true
-            } ?: false
-        } catch (e: Exception) {
-            Log.w(TAG, "Firestore SDK delete failed for $collection/$docId, trying REST fallback", e)
+    private suspend fun deleteDocumentWithFallback(collection: String, docId: String): Boolean {
+        val sdkSucceeded = if (isGrpcHealthy != false) {
+            try {
+                withTimeoutOrNull(FIRESTORE_SDK_TIMEOUT_MS) {
+                    firestore.collection(collection).document(docId).delete().await()
+                    isGrpcHealthy = true
+                    true
+                } ?: run {
+                    isGrpcHealthy = false
+                    Log.w(TAG, "Firestore SDK delete timed out for $collection/$docId, switching to REST fallback")
+                    false
+                }
+            } catch (e: Exception) {
+                isGrpcHealthy = false
+                Log.w(TAG, "Firestore SDK delete failed for $collection/$docId, switching to REST fallback", e)
+                false
+            }
+        } else {
             false
         }
 
         if (!sdkSucceeded) {
-            deleteDocumentViaRest(collection, docId)
+            return deleteDocumentViaRest(collection, docId)
         }
+        return true
     }
 
     /**
      * Upserts a Shop to Firebase Firestore
      */
-    suspend fun syncShop(shop: Shop) = withContext(Dispatchers.IO) {
+    suspend fun syncShop(shop: Shop): Boolean = withContext(Dispatchers.IO) {
         try {
             val map = hashMapOf<String, Any>(
                 "id" to shop.id,
@@ -506,27 +577,30 @@ class FirebaseSyncManager {
             )
             writeDocumentWithFallback(COLLECTION_SHOPS, shop.id.toString(), map)
             _syncStatus.value = SyncStatus.Success("Synced to Firebase", getFormattedTime())
+            true
         } catch (e: Exception) {
             Log.e(TAG, "Error syncing shop ${shop.id}", e)
             _syncStatus.value = SyncStatus.Error(e.localizedMessage ?: "Sync error")
+            false
         }
     }
 
     /**
      * Deletes a Shop from Firebase Firestore
      */
-    suspend fun deleteShop(shopId: Long) = withContext(Dispatchers.IO) {
+    suspend fun deleteShop(shopId: Long): Boolean = withContext(Dispatchers.IO) {
         try {
             deleteDocumentWithFallback(COLLECTION_SHOPS, shopId.toString())
         } catch (e: Exception) {
             Log.e(TAG, "Error deleting shop $shopId", e)
+            false
         }
     }
 
     /**
      * Upserts a Product to Firebase Firestore
      */
-    suspend fun syncProduct(product: Product) = withContext(Dispatchers.IO) {
+    suspend fun syncProduct(product: Product): Boolean = withContext(Dispatchers.IO) {
         try {
             val map = hashMapOf<String, Any>(
                 "id" to product.id,
@@ -538,26 +612,29 @@ class FirebaseSyncManager {
                 "updatedAt" to System.currentTimeMillis()
             )
             writeDocumentWithFallback(COLLECTION_PRODUCTS, product.id.toString(), map)
+            true
         } catch (e: Exception) {
             Log.e(TAG, "Error syncing product ${product.id}", e)
+            false
         }
     }
 
     /**
      * Deletes a Product from Firebase Firestore
      */
-    suspend fun deleteProduct(productId: Long) = withContext(Dispatchers.IO) {
+    suspend fun deleteProduct(productId: Long): Boolean = withContext(Dispatchers.IO) {
         try {
             deleteDocumentWithFallback(COLLECTION_PRODUCTS, productId.toString())
         } catch (e: Exception) {
             Log.e(TAG, "Error deleting product $productId", e)
+            false
         }
     }
 
     /**
      * Upserts a Transaction to Firebase Firestore
      */
-    suspend fun syncTransaction(transaction: Transaction) = withContext(Dispatchers.IO) {
+    suspend fun syncTransaction(transaction: Transaction): Boolean = withContext(Dispatchers.IO) {
         try {
             val map = hashMapOf<String, Any>(
                 "id" to transaction.id,
@@ -576,36 +653,53 @@ class FirebaseSyncManager {
             )
             writeDocumentWithFallback(COLLECTION_TRANSACTIONS, transaction.id.toString(), map)
             _syncStatus.value = SyncStatus.Success("Synced to Firebase", getFormattedTime())
+            true
         } catch (e: Exception) {
             Log.e(TAG, "Error syncing transaction ${transaction.id}", e)
             _syncStatus.value = SyncStatus.Error(e.localizedMessage ?: "Sync error")
+            false
         }
     }
 
     /**
      * Deletes a Transaction from Firebase Firestore
      */
-    suspend fun deleteTransaction(transactionId: Long) = withContext(Dispatchers.IO) {
+    suspend fun deleteTransaction(transactionId: Long): Boolean = withContext(Dispatchers.IO) {
         try {
             deleteDocumentWithFallback(COLLECTION_TRANSACTIONS, transactionId.toString())
         } catch (e: Exception) {
             Log.e(TAG, "Error deleting transaction $transactionId", e)
+            false
         }
     }
 
     /**
-     * Bulk Sync all local data to Firebase
+     * Bulk Sync all local data to Firebase concurrently
      */
     suspend fun syncAllData(
         shops: List<Shop>,
         products: List<Product>,
         transactions: List<Transaction>
-    ) = withContext(Dispatchers.IO) {
+    ): Boolean = withContext(Dispatchers.IO) {
         _syncStatus.value = SyncStatus.Syncing
-        shops.forEach { syncShop(it) }
-        products.forEach { syncProduct(it) }
-        transactions.forEach { syncTransaction(it) }
-        _syncStatus.value = SyncStatus.Success("All data synced live", getFormattedTime())
+        val semaphore = Semaphore(6)
+        val results = coroutineScope {
+            val shopJobs = shops.map { shop ->
+                async { semaphore.withPermit { syncShop(shop) } }
+            }
+            val productJobs = products.map { prod ->
+                async { semaphore.withPermit { syncProduct(prod) } }
+            }
+            val txJobs = transactions.map { tx ->
+                async { semaphore.withPermit { syncTransaction(tx) } }
+            }
+            (shopJobs + productJobs + txJobs).awaitAll()
+        }
+        val allOk = results.all { it }
+        if (allOk) {
+            _syncStatus.value = SyncStatus.Success("All data synced live", getFormattedTime())
+        }
+        allOk
     }
 
     /**

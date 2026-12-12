@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
+import coil.Coil
+import coil.ImageLoader
+import com.example.data.remote.FirebaseSyncManager
 import com.example.ui.navigation.MainAppStructure
 import com.example.ui.theme.SilverErpTheme
 import com.example.ui.viewmodel.AuthViewModel
@@ -21,6 +24,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Coil.setImageLoader {
+            ImageLoader.Builder(applicationContext)
+                .okHttpClient { FirebaseSyncManager.sharedHttpClient }
+                .crossfade(true)
+                .build()
+        }
         enableEdgeToEdge()
         setContent {
             SilverErpTheme {
