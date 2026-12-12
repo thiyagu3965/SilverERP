@@ -6,6 +6,7 @@ import android.util.Log
 import com.example.data.model.Product
 import com.example.data.model.Shop
 import com.example.data.model.Transaction
+import com.google.firebase.firestore.DocumentChange
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.storage.FirebaseStorage
@@ -69,7 +70,10 @@ class FirebaseSyncManager {
     fun startRealtimeSync(
         onShopsReceived: (List<Shop>) -> Unit,
         onProductsReceived: (List<Product>) -> Unit,
-        onTransactionsReceived: (List<Transaction>) -> Unit
+        onTransactionsReceived: (List<Transaction>) -> Unit,
+        onShopsRemoved: (List<Long>) -> Unit = {},
+        onProductsRemoved: (List<Long>) -> Unit = {},
+        onTransactionsRemoved: (List<Long>) -> Unit = {}
     ) {
         try {
             // Listen for Shops
@@ -81,6 +85,13 @@ class FirebaseSyncManager {
                         return@addSnapshotListener
                     }
                     if (snapshot != null) {
+                        val removedIds = snapshot.documentChanges
+                            .filter { it.type == DocumentChange.Type.REMOVED }
+                            .mapNotNull { it.document.getLong("id") ?: it.document.id.toLongOrNull() }
+                        if (removedIds.isNotEmpty()) {
+                            onShopsRemoved(removedIds)
+                        }
+
                         val shopList = snapshot.documents.mapNotNull { doc ->
                             try {
                                 Shop(
@@ -112,6 +123,13 @@ class FirebaseSyncManager {
                         return@addSnapshotListener
                     }
                     if (snapshot != null) {
+                        val removedIds = snapshot.documentChanges
+                            .filter { it.type == DocumentChange.Type.REMOVED }
+                            .mapNotNull { it.document.getLong("id") ?: it.document.id.toLongOrNull() }
+                        if (removedIds.isNotEmpty()) {
+                            onProductsRemoved(removedIds)
+                        }
+
                         val productList = snapshot.documents.mapNotNull { doc ->
                             try {
                                 Product(
@@ -140,6 +158,13 @@ class FirebaseSyncManager {
                         return@addSnapshotListener
                     }
                     if (snapshot != null) {
+                        val removedIds = snapshot.documentChanges
+                            .filter { it.type == DocumentChange.Type.REMOVED }
+                            .mapNotNull { it.document.getLong("id") ?: it.document.id.toLongOrNull() }
+                        if (removedIds.isNotEmpty()) {
+                            onTransactionsRemoved(removedIds)
+                        }
+
                         val txList = snapshot.documents.mapNotNull { doc ->
                             try {
                                 Transaction(

@@ -25,6 +25,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.filled.Edit
 import com.example.data.model.Product
 import com.example.ui.components.ProductDialog
+import com.example.ui.localization.LocalAppStrings
 import com.example.util.ImageUtils
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -36,6 +37,7 @@ fun ProductsScreen(
     onDeleteProduct: (Product) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val strings = LocalAppStrings.current
     var searchQuery by remember { mutableStateOf("") }
     var showAddProductDialog by remember { mutableStateOf(false) }
     var editingProduct by remember { mutableStateOf<Product?>(null) }
@@ -58,7 +60,7 @@ fun ProductsScreen(
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                placeholder = { Text("Search product name or category...") },
+                placeholder = { Text(strings.searchProductsHint) },
                 leadingIcon = { Icon(imageVector = Icons.Default.Search, contentDescription = null) },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
@@ -73,7 +75,7 @@ fun ProductsScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = if (searchQuery.isBlank()) "No products added yet." else "No products matching '$searchQuery'",
+                        text = if (searchQuery.isBlank()) strings.noProductsAdded else "${strings.noProductsMatching} '$searchQuery'",
                         color = Color.Gray
                     )
                 }
@@ -140,6 +142,7 @@ fun ProductGridItem(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     var showConfirmDelete by remember { mutableStateOf(false) }
 
     Card(
@@ -211,7 +214,7 @@ fun ProductGridItem(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Edit,
-                            contentDescription = "Edit Product",
+                            contentDescription = strings.editSilverProduct,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(18.dp)
                         )
@@ -223,7 +226,7 @@ fun ProductGridItem(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Delete,
-                            contentDescription = "Delete Product",
+                            contentDescription = strings.deleteProductTitle,
                             tint = Color.Gray,
                             modifier = Modifier.size(18.dp)
                         )
@@ -234,7 +237,7 @@ fun ProductGridItem(
             Spacer(modifier = Modifier.height(4.dp))
 
             Text(
-                text = "Default Weight: ${product.defaultWeight} g",
+                text = "${strings.defaultWeightLabel}: ${product.defaultWeight} g",
                 style = MaterialTheme.typography.bodySmall,
                 color = Color.DarkGray
             )
@@ -244,19 +247,19 @@ fun ProductGridItem(
     if (showConfirmDelete) {
         AlertDialog(
             onDismissRequest = { showConfirmDelete = false },
-            title = { Text("Delete Product?") },
-            text = { Text("Are you sure you want to delete ${product.productName}?") },
+            title = { Text(strings.deleteProductTitle) },
+            text = { Text(strings.deleteProductConfirm(product.productName)) },
             confirmButton = {
                 TextButton(onClick = {
                     onDelete()
                     showConfirmDelete = false
                 }) {
-                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                    Text(strings.delete, color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showConfirmDelete = false }) {
-                    Text("Cancel")
+                    Text(strings.cancel)
                 }
             }
         )

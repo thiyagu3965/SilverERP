@@ -21,6 +21,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.localization.LocalAppStrings
 import com.example.ui.theme.SilverPrimary
 import com.example.ui.theme.SilverSecondary
 
@@ -29,6 +30,7 @@ fun LoginScreen(
     onLoginSuccess: (email: String, password: String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val strings = LocalAppStrings.current
     var email by remember { mutableStateOf("admin@silvererp.com") }
     var password by remember { mutableStateOf("admin123") }
     var errorMessage by remember { mutableStateOf("") }
@@ -77,14 +79,14 @@ fun LoginScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Text(
-                    text = "Silver ERP",
+                    text = strings.appTitle,
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
                 Text(
-                    text = "Lightweight Business Management System",
+                    text = strings.loginSubtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = Color.Gray
                 )
@@ -103,7 +105,7 @@ fun LoginScreen(
                 OutlinedTextField(
                     value = email,
                     onValueChange = { email = it },
-                    label = { Text("Email Address") },
+                    label = { Text(strings.emailLabel) },
                     leadingIcon = { Icon(imageVector = Icons.Default.Email, contentDescription = null) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
@@ -116,7 +118,7 @@ fun LoginScreen(
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it },
-                    label = { Text("Password") },
+                    label = { Text(strings.passwordLabel) },
                     leadingIcon = { Icon(imageVector = Icons.Default.Lock, contentDescription = null) },
                     visualTransformation = PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth(),
@@ -132,7 +134,7 @@ fun LoginScreen(
                     horizontalArrangement = Arrangement.End
                 ) {
                     TextButton(onClick = { showForgotPasswordDialog = true }) {
-                        Text("Forgot Password?", style = MaterialTheme.typography.bodySmall)
+                        Text(strings.forgotPassword, style = MaterialTheme.typography.bodySmall)
                     }
                 }
 
@@ -143,7 +145,7 @@ fun LoginScreen(
                         if (email.isNotBlank() && password.isNotBlank()) {
                             onLoginSuccess(email, password)
                         } else {
-                            errorMessage = "Please enter valid email & password"
+                            errorMessage = strings.loginError
                         }
                     },
                     modifier = Modifier
@@ -153,7 +155,7 @@ fun LoginScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = SilverSecondary)
                 ) {
                     Text(
-                        text = "Sign In to ERP",
+                        text = strings.signInButton,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -165,11 +167,11 @@ fun LoginScreen(
     if (showForgotPasswordDialog) {
         AlertDialog(
             onDismissRequest = { showForgotPasswordDialog = false },
-            title = { Text("Reset Password") },
-            text = { Text("A password reset link will be sent to $email. Ensure Firebase Auth setup in production.") },
+            title = { Text(strings.resetPasswordTitle) },
+            text = { Text(strings.resetPasswordMessage(email)) },
             confirmButton = {
                 TextButton(onClick = { showForgotPasswordDialog = false }) {
-                    Text("OK")
+                    Text(strings.ok)
                 }
             }
         )

@@ -46,6 +46,7 @@ import java.util.Locale
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import com.example.data.model.Product
+import com.example.ui.localization.LocalAppStrings
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,6 +67,7 @@ fun TransactionDialog(
         imageUri: String
     ) -> Unit
 ) {
+    val strings = LocalAppStrings.current
     val todayDate = remember { SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date()) }
 
     var dateText by remember { mutableStateOf(existingTransaction?.date ?: todayDate) }
@@ -146,13 +148,13 @@ fun TransactionDialog(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = if (existingTransaction == null) "New Transaction" else "Edit Transaction",
+                            text = if (existingTransaction == null) strings.newTransaction else strings.editTransaction,
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )
                     }
                     IconButton(onClick = onDismiss) {
-                        Icon(imageVector = Icons.Default.Close, contentDescription = "Close")
+                        Icon(imageVector = Icons.Default.Close, contentDescription = strings.close)
                     }
                 }
 
@@ -170,7 +172,7 @@ fun TransactionDialog(
                 OutlinedTextField(
                     value = dateText,
                     onValueChange = { dateText = it },
-                    label = { Text("Transaction Date (YYYY-MM-DD)") },
+                    label = { Text(strings.txDateLabel) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp)
@@ -184,10 +186,10 @@ fun TransactionDialog(
                     onExpandedChange = { expandedShopDropdown = !expandedShopDropdown }
                 ) {
                     OutlinedTextField(
-                        value = selectedShop?.shopName ?: "Select Shop",
+                        value = selectedShop?.shopName ?: strings.selectShopLabel,
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text("Select Shop") },
+                        label = { Text(strings.selectShopLabel) },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedShopDropdown) },
                         modifier = Modifier
                             .menuAnchor(MenuAnchorType.PrimaryNotEditable)
@@ -223,10 +225,10 @@ fun TransactionDialog(
                     onExpandedChange = { expandedTypeDropdown = !expandedTypeDropdown }
                 ) {
                     OutlinedTextField(
-                        value = selectedType.label,
+                        value = strings.transactionTypeDisplay(selectedType.label),
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text("Transaction Type") },
+                        label = { Text(strings.txTypeLabel) },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedTypeDropdown) },
                         modifier = Modifier
                             .menuAnchor(MenuAnchorType.PrimaryNotEditable)
@@ -239,7 +241,7 @@ fun TransactionDialog(
                     ) {
                         TransactionType.entries.forEach { type ->
                             DropdownMenuItem(
-                                text = { Text(type.label, fontWeight = FontWeight.Medium) },
+                                text = { Text(strings.transactionTypeDisplay(type.label), fontWeight = FontWeight.Medium) },
                                 onClick = {
                                     selectedType = type
                                     expandedTypeDropdown = false
@@ -259,7 +261,7 @@ fun TransactionDialog(
                     OutlinedTextField(
                         value = weightText,
                         onValueChange = { weightText = it },
-                        label = { Text("Weight (g)") },
+                        label = { Text(strings.weightFieldLabel) },
                         placeholder = { Text("e.g. 6369") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.weight(1f),
@@ -270,7 +272,7 @@ fun TransactionDialog(
                     OutlinedTextField(
                         value = touchText,
                         onValueChange = { touchText = it },
-                        label = { Text("Touch (%)") },
+                        label = { Text(strings.touchFieldLabel) },
                         placeholder = { Text("e.g. 76") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.weight(1f),
@@ -284,7 +286,7 @@ fun TransactionDialog(
                 OutlinedTextField(
                     value = touchAdjText,
                     onValueChange = { touchAdjText = it },
-                    label = { Text("Touch Adjustment (%)") },
+                    label = { Text(strings.touchAdjFieldLabel) },
                     placeholder = { Text("e.g. 0 or 11") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth(),
@@ -309,7 +311,7 @@ fun TransactionDialog(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = "CALCULATED PURE WEIGHT",
+                            text = strings.calculatedPureWeight,
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
                             fontWeight = FontWeight.Bold
@@ -322,7 +324,7 @@ fun TransactionDialog(
                             color = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            text = "Formula: Pure = Weight × (Touch + Adj) / 100",
+                            text = strings.formulaHint,
                             style = MaterialTheme.typography.labelSmall,
                             color = Color.Gray
                         )
@@ -339,7 +341,7 @@ fun TransactionDialog(
                 }
 
                 Text(
-                    text = "Map Product Name(s):",
+                    text = strings.mapProductNames,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold
@@ -375,8 +377,8 @@ fun TransactionDialog(
                 OutlinedTextField(
                     value = remarksText,
                     onValueChange = { remarksText = it },
-                    label = { Text("Remarks / Product Notes") },
-                    placeholder = { Text("Selected products & remarks appear here") },
+                    label = { Text(strings.remarksFieldLabel) },
+                    placeholder = { Text(strings.remarksPlaceholder) },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
                     maxLines = 3
@@ -397,12 +399,12 @@ fun TransactionDialog(
                         ) {
                             Icon(imageVector = Icons.Default.AddPhotoAlternate, contentDescription = null)
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(if (imageUris.isEmpty()) "Attach Bills / Photos" else "Add More Photos")
+                            Text(if (imageUris.isEmpty()) strings.attachBillsPhotos else strings.addMorePhotos)
                         }
 
                         if (imageUris.isNotEmpty()) {
                             Text(
-                                text = "${imageUris.size} attached",
+                                text = strings.attachedCount(imageUris.size),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.Bold
@@ -473,7 +475,7 @@ fun TransactionDialog(
                         onClick = onDismiss,
                         modifier = Modifier.padding(end = 8.dp)
                     ) {
-                        Text("Cancel")
+                        Text(strings.cancel)
                     }
 
                     Button(
@@ -499,7 +501,7 @@ fun TransactionDialog(
                     ) {
                         Icon(imageVector = Icons.Default.Check, contentDescription = null)
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(if (existingTransaction == null) "Save Transaction" else "Update Transaction")
+                        Text(if (existingTransaction == null) strings.saveTransaction else strings.updateTransaction)
                     }
                 }
             }

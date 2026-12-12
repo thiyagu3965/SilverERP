@@ -1,6 +1,7 @@
 package com.example.ui.viewmodel
 
 import android.app.Application
+import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.local.AppDatabase
@@ -12,16 +13,34 @@ import com.example.data.model.Transaction
 import com.example.data.repository.SilverRepository
 import com.example.data.remote.FirebaseSyncManager
 import com.example.data.remote.SyncStatus
+import com.example.ui.localization.AppLanguage
 import com.example.util.ImageUtils
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class SilverViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val prefs = application.getSharedPreferences("silver_erp_prefs", Context.MODE_PRIVATE)
+    private val _language = MutableStateFlow(
+        AppLanguage.fromCode(prefs.getString("app_language", AppLanguage.ENGLISH.code))
+    )
+    val language: StateFlow<AppLanguage> = _language.asStateFlow()
+
+    fun setLanguage(lang: AppLanguage) {
+        _language.value = lang
+        prefs.edit().putString("app_language", lang.code).apply()
+    }
+
+    fun toggleLanguage() {
+        val next = if (_language.value == AppLanguage.TAMIL) AppLanguage.ENGLISH else AppLanguage.TAMIL
+        setLanguage(next)
+    }
 
     private val db = AppDatabase.getDatabase(application)
     private val repository = SilverRepository(db.shopDao(), db.productDao(), db.transactionDao())
@@ -52,19 +71,23 @@ class SilverViewModel(application: Application) : AndroidViewModel(application) 
                         repository.saveTransactionsFromRemote(remoteTxs)
                     }
                 }
+            },
+            onShopsRemoved = { removedIds ->
+                viewModelScope.launch {
+                    removedIds.forEach { repository.deleteShopById(it) }
+                }
+            },
+            onProductsRemoved = { removedIds ->
+                viewModelScope.launch {
+                    removedIds.forEach { repository.deleteProductById(it) }
+                }
+            },
+            onTransactionsRemoved = { removedIds ->
+                viewModelScope.launch {
+                    removedIds.forEach { repository.deleteTransactionById(it) }
+                }
             }
         )
-
-        viewModelScope.launch {
-            val existingShops = repository.allShops.first()
-            if (existingShops.isEmpty()) {
-                repository.resetToUserLedger()
-                val shopsList = repository.allShops.first()
-                val productsList = repository.allProducts.first()
-                val txsList = repository.allTransactions.first()
-                firebaseSyncManager.syncAllData(shopsList, productsList, txsList)
-            }
-        }
     }
 
     override fun onCleared() {
@@ -270,13 +293,6 @@ class SilverViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             repository.deleteTransaction(transaction)
             firebaseSyncManager.deleteTransaction(transaction.id)
-        }
-    }
-
-    fun resetData() {
-        viewModelScope.launch {
-            repository.resetToUserLedger()
-            syncToFirebase()
         }
     }
 }

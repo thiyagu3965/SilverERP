@@ -14,16 +14,21 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.example.ui.components.SupabaseSyncBar
+import com.example.ui.localization.AppLanguage
+import com.example.ui.localization.EnglishStrings
+import com.example.ui.localization.LocalAppLanguage
+import com.example.ui.localization.LocalAppStrings
+import com.example.ui.localization.TamilStrings
 import com.example.ui.screens.dashboard.DashboardScreen
 import com.example.ui.screens.login.LoginScreen
 import com.example.ui.screens.products.ProductsScreen
@@ -39,15 +44,6 @@ data class BottomNavItem(
     val route: String,
     val title: String,
     val icon: ImageVector
-)
-
-val bottomNavItems = listOf(
-    BottomNavItem(Screen.Dashboard.route, "Dashboard", Icons.Default.Dashboard),
-    BottomNavItem(Screen.Shops.route, "Shops", Icons.Default.Store),
-    BottomNavItem(Screen.Products.route, "Products", Icons.Default.Category),
-    BottomNavItem(Screen.Transactions.route, "Ledger", Icons.Default.ReceiptLong),
-    BottomNavItem(Screen.Reports.route, "Reports", Icons.Default.Assessment),
-    BottomNavItem(Screen.Settings.route, "Settings", Icons.Default.Settings)
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -69,37 +65,51 @@ fun MainAppStructure(
     val transactions by silverViewModel.transactions.collectAsState()
     val holdSummary by silverViewModel.holdSummary.collectAsState()
     val syncStatus by silverViewModel.syncStatus.collectAsState()
+    val currentLanguage by silverViewModel.language.collectAsState()
+
+    val strings = remember(currentLanguage) {
+        if (currentLanguage == AppLanguage.TAMIL) TamilStrings else EnglishStrings
+    }
+
+    val bottomNavItems = remember(strings) {
+        listOf(
+            BottomNavItem(Screen.Dashboard.route, strings.navDashboard, Icons.Default.Dashboard),
+            BottomNavItem(Screen.Shops.route, strings.navShops, Icons.Default.Store),
+            BottomNavItem(Screen.Products.route, strings.navProducts, Icons.Default.Category),
+            BottomNavItem(Screen.Transactions.route, strings.navLedger, Icons.Default.ReceiptLong),
+            BottomNavItem(Screen.Reports.route, strings.navReports, Icons.Default.Assessment),
+            BottomNavItem(Screen.Settings.route, strings.navSettings, Icons.Default.Settings)
+        )
+    }
 
     val showBottomBar = isLoggedIn && currentRoute != Screen.Login.route
 
+    CompositionLocalProvider(
+        LocalAppStrings provides strings,
+        LocalAppLanguage provides currentLanguage
+    ) {
     Scaffold(
         topBar = {
             if (showBottomBar) {
-                Column {
-                    TopAppBar(
-                        title = {
-                            Column {
-                                Text(
-                                    text = "SILVER ERP",
-                                    fontWeight = FontWeight.ExtraBold,
-                                    style = MaterialTheme.typography.titleMedium
-                                )
-                                Text(
-                                    text = "Wholesale & Retail System",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        },
-                        colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = MaterialTheme.colorScheme.surface
-                        )
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text(
+                                text = strings.appTitle,
+                                fontWeight = FontWeight.ExtraBold,
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                            Text(
+                                text = strings.appSubtitle,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surface
                     )
-                    SupabaseSyncBar(
-                        syncStatus = syncStatus,
-                        onSyncNow = { silverViewModel.syncToFirebase() }
-                    )
-                }
+                )
             }
         },
         bottomBar = {
@@ -121,7 +131,15 @@ fun MainAppStructure(
                                 }
                             },
                             icon = { Icon(imageVector = item.icon, contentDescription = item.title) },
-                            label = { Text(item.title) }
+                            label = {
+                                Text(
+                                    text = item.title,
+                                    fontSize = 10.sp,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         )
                     }
                 }
@@ -240,8 +258,10 @@ fun MainAppStructure(
                 SettingsScreen(
                     currentUser = currentUser,
                     syncStatus = syncStatus,
+                    currentLanguage = currentLanguage,
+                    onToggleLanguage = { silverViewModel.toggleLanguage() },
+                    onSelectLanguage = { silverViewModel.setLanguage(it) },
                     onSyncToSupabase = { silverViewModel.syncToFirebase() },
-                    onResetSampleData = { silverViewModel.resetData() },
                     onLogout = {
                         authViewModel.logout()
                         navController.navigate(Screen.Login.route) {
@@ -251,5 +271,6 @@ fun MainAppStructure(
                 )
             }
         }
+    }
     }
 }

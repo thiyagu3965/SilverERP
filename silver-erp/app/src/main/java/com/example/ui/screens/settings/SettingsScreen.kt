@@ -2,16 +2,19 @@ package com.example.ui.screens.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Logout
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -22,6 +25,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.remote.SyncStatus
+import com.example.ui.localization.AppLanguage
+import com.example.ui.localization.LocalAppStrings
 import com.example.ui.theme.ReturnGreen
 import com.example.ui.theme.SilverPrimary
 import com.example.ui.viewmodel.User
@@ -30,16 +35,19 @@ import com.example.ui.viewmodel.User
 fun SettingsScreen(
     currentUser: User?,
     syncStatus: SyncStatus,
+    currentLanguage: AppLanguage,
+    onToggleLanguage: () -> Unit,
+    onSelectLanguage: (AppLanguage) -> Unit,
     onSyncToSupabase: () -> Unit,
-    onResetSampleData: () -> Unit,
     onLogout: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var showResetSnackbar by remember { mutableStateOf(false) }
+    val strings = LocalAppStrings.current
 
     Column(
         modifier = modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -99,6 +107,74 @@ fun SettingsScreen(
             }
         }
 
+        // Language Toggle Card
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Language,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Column {
+                        Text(
+                            text = strings.languageTitle,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = strings.languageSubtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.Gray
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    AppLanguage.entries.forEach { lang ->
+                        val selected = currentLanguage == lang
+                        FilterChip(
+                            selected = selected,
+                            onClick = { onSelectLanguage(lang) },
+                            label = {
+                                Text(
+                                    text = lang.nativeName,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
+                                )
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+
+                Button(
+                    onClick = onToggleLanguage,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Icon(imageVector = Icons.Default.Translate, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(text = strings.toggleLanguageButton)
+                }
+            }
+        }
+
         // Firebase Cloud Configuration Card
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -121,7 +197,7 @@ fun SettingsScreen(
                         tint = ReturnGreen
                     )
                     Text(
-                        text = "Firebase Firestore Real-Time DB",
+                        text = strings.firebaseTitle,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -172,7 +248,7 @@ fun SettingsScreen(
                     Icon(imageVector = Icons.Default.Cloud, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = if (syncStatus is SyncStatus.Syncing) "Syncing to Firebase..." else "Sync Local Data to Firebase Now"
+                        text = if (syncStatus is SyncStatus.Syncing) strings.syncingNowButton else strings.syncNowButton
                     )
                 }
             }
@@ -199,7 +275,7 @@ fun SettingsScreen(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Pure Weight Business Math Logic",
+                        text = strings.formulaCardTitle,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
@@ -212,7 +288,7 @@ fun SettingsScreen(
                     shape = RoundedCornerShape(10.dp)
                 ) {
                     Text(
-                        text = "Pure Weight = Weight × (Touch + Touch Adjustment) / 100",
+                        text = strings.formulaCardEquation,
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary,
@@ -223,7 +299,7 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = "Current Hold = Total Delivery - Total Return (Kacha + Fine)",
+                    text = strings.formulaCardHold,
                     style = MaterialTheme.typography.bodySmall,
                     color = Color.DarkGray
                 )
@@ -239,30 +315,7 @@ fun SettingsScreen(
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 ListItem(
-                    headlineContent = { Text("Seed Sample Business Data") },
-                    supportingContent = { Text("Pre-populates sample shops and transaction ledgers") },
-                    leadingContent = {
-                        Icon(imageVector = Icons.Default.Refresh, contentDescription = null)
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Button(
-                    onClick = {
-                        onResetSampleData()
-                        showResetSnackbar = true
-                    },
-                    modifier = Modifier
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                        .fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp)
-                ) {
-                    Text("Load Sample Wholesale Ledger")
-                }
-
-                HorizontalDivider()
-
-                ListItem(
-                    headlineContent = { Text("System Version") },
+                    headlineContent = { Text(strings.systemVersionTitle) },
                     supportingContent = { Text("Silver ERP v1.0.0 (Kotlin + Room + Compose)") },
                     leadingContent = {
                         Icon(imageVector = Icons.Default.Info, contentDescription = null)
@@ -272,10 +325,10 @@ fun SettingsScreen(
                 HorizontalDivider()
 
                 ListItem(
-                    headlineContent = { Text("Sign Out", color = MaterialTheme.colorScheme.error) },
+                    headlineContent = { Text(strings.signOutTitle, color = MaterialTheme.colorScheme.error) },
                     leadingContent = {
                         Icon(
-                            imageVector = Icons.Default.Logout,
+                            imageVector = Icons.AutoMirrored.Filled.Logout,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.error
                         )
@@ -290,21 +343,8 @@ fun SettingsScreen(
                         .fillMaxWidth(),
                     shape = RoundedCornerShape(10.dp)
                 ) {
-                    Text("Logout User Session")
+                    Text(strings.logoutButton)
                 }
-            }
-        }
-
-        if (showResetSnackbar) {
-            Snackbar(
-                action = {
-                    TextButton(onClick = { showResetSnackbar = false }) {
-                        Text("OK")
-                    }
-                },
-                modifier = Modifier.padding(8.dp)
-            ) {
-                Text("Sample wholesale ledger re-populated successfully!")
             }
         }
     }

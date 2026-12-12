@@ -22,6 +22,7 @@ import com.example.data.model.Transaction
 import com.example.data.model.TransactionType
 import com.example.ui.components.TransactionCardItem
 import com.example.ui.components.TransactionDialog
+import com.example.ui.localization.LocalAppStrings
 
 import com.example.data.model.Product
 
@@ -57,18 +58,21 @@ fun TransactionsScreen(
     onDeleteTransaction: (Transaction) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val strings = LocalAppStrings.current
     var searchQuery by remember { mutableStateOf("") }
     var selectedTypeFilter by remember { mutableStateOf<String?>(null) }
     var selectedShopFilterId by remember { mutableStateOf<Long?>(null) }
     var showAddTransactionDialog by remember { mutableStateOf(false) }
     var editingTransaction by remember { mutableStateOf<Transaction?>(null) }
 
-    val filteredTransactions = remember(transactions, searchQuery, selectedTypeFilter, selectedShopFilterId) {
+    val filteredTransactions = remember(transactions, searchQuery, selectedTypeFilter, selectedShopFilterId, strings) {
         transactions.filter { tx ->
+            val displayType = strings.transactionTypeDisplay(tx.type)
             val matchesQuery = searchQuery.isBlank() ||
                     tx.shopName.contains(searchQuery, ignoreCase = true) ||
                     tx.remarks.contains(searchQuery, ignoreCase = true) ||
-                    tx.type.contains(searchQuery, ignoreCase = true)
+                    tx.type.contains(searchQuery, ignoreCase = true) ||
+                    displayType.contains(searchQuery, ignoreCase = true)
             val matchesType = selectedTypeFilter == null || tx.type.equals(selectedTypeFilter, ignoreCase = true)
             val matchesShop = selectedShopFilterId == null || tx.shopId == selectedShopFilterId
             matchesQuery && matchesType && matchesShop
@@ -85,7 +89,7 @@ fun TransactionsScreen(
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                placeholder = { Text("Search shop name, type, remarks...") },
+                placeholder = { Text(strings.searchTransactionsHint) },
                 leadingIcon = { Icon(imageVector = Icons.Default.Search, contentDescription = null) },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
@@ -103,7 +107,7 @@ fun TransactionsScreen(
                     FilterChip(
                         selected = selectedTypeFilter == null,
                         onClick = { selectedTypeFilter = null },
-                        label = { Text("All Types") }
+                        label = { Text(strings.allTypes) }
                     )
                 }
 
@@ -113,7 +117,7 @@ fun TransactionsScreen(
                         onClick = {
                             selectedTypeFilter = if (selectedTypeFilter == type.label) null else type.label
                         },
-                        label = { Text(type.label) }
+                        label = { Text(strings.transactionTypeDisplay(type.label)) }
                     )
                 }
             }
@@ -127,7 +131,7 @@ fun TransactionsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Transaction Ledger (${filteredTransactions.size} Records)",
+                    text = strings.transactionLedgerCount(filteredTransactions.size),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = Color.DarkGray
@@ -142,7 +146,7 @@ fun TransactionsScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "No transaction records found.",
+                        text = strings.noTransactionRecords,
                         color = Color.Gray
                     )
                 }
@@ -170,7 +174,7 @@ fun TransactionsScreen(
                 .padding(20.dp),
             containerColor = MaterialTheme.colorScheme.primary
         ) {
-            Icon(imageVector = Icons.Default.Add, contentDescription = "New Transaction")
+            Icon(imageVector = Icons.Default.Add, contentDescription = strings.newTransaction)
         }
     }
 

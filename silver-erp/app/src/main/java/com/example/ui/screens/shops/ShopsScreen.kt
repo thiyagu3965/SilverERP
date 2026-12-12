@@ -27,6 +27,7 @@ import com.example.data.model.Transaction
 import com.example.data.model.TransactionType
 import com.example.ui.components.ShopDialog
 import com.example.ui.components.TransactionCardItem
+import com.example.ui.localization.LocalAppStrings
 import com.example.ui.theme.DeliveryBlue
 import com.example.ui.theme.HoldAmber
 import com.example.ui.theme.ReturnGreen
@@ -42,6 +43,7 @@ fun ShopsScreen(
     onShopClick: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val strings = LocalAppStrings.current
     var searchQuery by remember { mutableStateOf("") }
     var showAddShopDialog by remember { mutableStateOf(false) }
     var editingShop by remember { mutableStateOf<Shop?>(null) }
@@ -65,7 +67,7 @@ fun ShopsScreen(
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
-                placeholder = { Text("Search shop by name, owner, or phone...") },
+                placeholder = { Text(strings.searchShopsHint) },
                 leadingIcon = { Icon(imageVector = Icons.Default.Search, contentDescription = null) },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
@@ -80,7 +82,7 @@ fun ShopsScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = if (searchQuery.isBlank()) "No shops added yet." else "No shops matching '$searchQuery'",
+                        text = if (searchQuery.isBlank()) strings.noShopsAdded else "${strings.noShopsMatching} '$searchQuery'",
                         color = Color.Gray
                     )
                 }
@@ -170,6 +172,7 @@ fun ShopCardItem(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     var showConfirmDelete by remember { mutableStateOf(false) }
 
     Card(
@@ -189,7 +192,10 @@ fun ShopCardItem(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
                     Icon(
                         imageVector = Icons.Default.Store,
                         contentDescription = null,
@@ -207,14 +213,14 @@ fun ShopCardItem(
                     IconButton(onClick = onEdit) {
                         Icon(
                             imageVector = Icons.Default.Edit,
-                            contentDescription = "Edit Shop",
+                            contentDescription = strings.editShop,
                             tint = MaterialTheme.colorScheme.primary
                         )
                     }
                     IconButton(onClick = { showConfirmDelete = true }) {
                         Icon(
                             imageVector = Icons.Default.Delete,
-                            contentDescription = "Delete Shop",
+                            contentDescription = strings.deleteShopTitle,
                             tint = Color.Gray
                         )
                     }
@@ -222,7 +228,7 @@ fun ShopCardItem(
             }
 
             Text(
-                text = "Owner: ${shop.ownerName}",
+                text = "${strings.ownerPrefix} ${shop.ownerName}",
                 style = MaterialTheme.typography.bodySmall,
                 color = Color.DarkGray
             )
@@ -257,18 +263,18 @@ fun ShopCardItem(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Column {
-                    Text("Delivery", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(strings.deliveryShort, style = MaterialTheme.typography.labelSmall, color = Color.Gray)
                     Text("$delivery g", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = DeliveryBlue)
                 }
 
-                Column {
-                    Text("Return", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(strings.returnShort, style = MaterialTheme.typography.labelSmall, color = Color.Gray)
                     Text("$returnWeight g", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = ReturnGreen)
                 }
 
-                Column {
-                    Text("Current Hold", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+                    Text(strings.currentHold, style = MaterialTheme.typography.labelSmall, color = Color.Gray)
                     Text("$hold g", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold, color = HoldAmber)
                 }
             }
@@ -278,19 +284,19 @@ fun ShopCardItem(
     if (showConfirmDelete) {
         AlertDialog(
             onDismissRequest = { showConfirmDelete = false },
-            title = { Text("Delete Shop?") },
-            text = { Text("Are you sure you want to delete ${shop.shopName}? Associated transactions will remain in ledger history.") },
+            title = { Text(strings.deleteShopTitle) },
+            text = { Text(strings.deleteShopConfirm(shop.shopName)) },
             confirmButton = {
                 TextButton(onClick = {
                     onDelete()
                     showConfirmDelete = false
                 }) {
-                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                    Text(strings.delete, color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showConfirmDelete = false }) {
-                    Text("Cancel")
+                    Text(strings.cancel)
                 }
             }
         )
@@ -331,6 +337,7 @@ fun ShopDetailScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val strings = LocalAppStrings.current
     val shop = remember(shops, shopId) { shops.find { it.id == shopId } }
     val shopTxs = remember(transactions, shopId) { transactions.filter { it.shopId == shopId } }
 
@@ -351,7 +358,7 @@ fun ShopDetailScreen(
 
     if (shop == null) {
         Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("Shop not found")
+            Text(strings.shopNotFound)
         }
         return
     }
@@ -382,7 +389,7 @@ fun ShopDetailScreen(
                 IconButton(onClick = { showEditShopDialog = true }) {
                     Icon(
                         imageVector = Icons.Default.Edit,
-                        contentDescription = "Edit Shop Info",
+                        contentDescription = strings.editShop,
                         tint = MaterialTheme.colorScheme.primary
                     )
                 }
@@ -401,10 +408,10 @@ fun ShopDetailScreen(
                         .fillMaxWidth()
                         .padding(18.dp)
                 ) {
-                    Text("Owner: ${shop.ownerName}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text("Phone: ${shop.phone}", style = MaterialTheme.typography.bodyMedium)
-                    if (shop.address.isNotBlank()) Text("Address: ${shop.address}", style = MaterialTheme.typography.bodySmall)
-                    if (shop.gstNumber.isNotBlank()) Text("GST: ${shop.gstNumber}", style = MaterialTheme.typography.bodySmall)
+                    Text("${strings.ownerPrefix} ${shop.ownerName}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text("${strings.phoneLabel}: ${shop.phone}", style = MaterialTheme.typography.bodyMedium)
+                    if (shop.address.isNotBlank()) Text("${strings.addressLabel}: ${shop.address}", style = MaterialTheme.typography.bodySmall)
+                    if (shop.gstNumber.isNotBlank()) Text("${strings.gstLabel}: ${shop.gstNumber}", style = MaterialTheme.typography.bodySmall)
 
                     HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
 
@@ -413,17 +420,17 @@ fun ShopDetailScreen(
                         horizontalArrangement = Arrangement.SpaceAround
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("Total Delivery", style = MaterialTheme.typography.labelMedium, color = Color.Gray)
+                            Text(strings.totalDelivery, style = MaterialTheme.typography.labelMedium, color = Color.Gray)
                             Text("$roundedDel g", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = DeliveryBlue)
                         }
 
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("Total Return", style = MaterialTheme.typography.labelMedium, color = Color.Gray)
+                            Text(strings.totalReturn, style = MaterialTheme.typography.labelMedium, color = Color.Gray)
                             Text("$roundedRet g", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ReturnGreen)
                         }
 
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("Current Hold", style = MaterialTheme.typography.labelMedium, color = Color.Gray)
+                            Text(strings.currentHold, style = MaterialTheme.typography.labelMedium, color = Color.Gray)
                             Text("$hold g", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = HoldAmber)
                         }
                     }
@@ -433,7 +440,7 @@ fun ShopDetailScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = "Shop Transaction Ledger",
+                text = strings.shopTransactionLedger,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -442,7 +449,7 @@ fun ShopDetailScreen(
 
             if (shopTxs.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("No transactions for this shop yet.", color = Color.Gray)
+                    Text(strings.noTransactionsForShop, color = Color.Gray)
                 }
             } else {
                 LazyColumn(

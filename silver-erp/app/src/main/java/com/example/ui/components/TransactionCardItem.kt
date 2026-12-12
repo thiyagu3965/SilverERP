@@ -23,6 +23,7 @@ import coil.request.ImageRequest
 import com.example.data.model.Transaction
 import com.example.data.model.TransactionType
 import com.example.util.ImageUtils
+import com.example.ui.localization.LocalAppStrings
 import com.example.ui.theme.DeliveryBlue
 import com.example.ui.theme.ReturnGreen
 
@@ -33,6 +34,7 @@ fun TransactionCardItem(
     onEdit: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null
 ) {
+    val strings = LocalAppStrings.current
     var showConfirmDelete by remember { mutableStateOf(false) }
     var showImagePreview by remember { mutableStateOf(false) }
 
@@ -67,7 +69,7 @@ fun TransactionCardItem(
                             .padding(horizontal = 8.dp, vertical = 4.dp)
                     ) {
                         Text(
-                            text = tx.type,
+                            text = strings.transactionTypeDisplay(tx.type),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = badgeColor
@@ -136,7 +138,7 @@ fun TransactionCardItem(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Gross: ${tx.weight} g | Touch: ${tx.touch}%" + if (tx.touchAdjustment != 0.0) " (+${tx.touchAdjustment}%)" else "",
+                    text = "${strings.grossLabel}: ${tx.weight} g | ${strings.touchLabel}: ${tx.touch}%" + if (tx.touchAdjustment != 0.0) " (+${tx.touchAdjustment}%)" else "",
                     style = MaterialTheme.typography.bodySmall,
                     color = Color.DarkGray
                 )
@@ -145,7 +147,7 @@ fun TransactionCardItem(
             if (tx.remarks.isNotBlank()) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Note: ${tx.remarks}",
+                    text = "${strings.notePrefix} ${tx.remarks}",
                     style = MaterialTheme.typography.bodySmall,
                     color = Color.Gray
                 )
@@ -189,7 +191,7 @@ fun TransactionCardItem(
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = if (imageList.size > 1) "View ${imageList.size} Proof Photos 📷" else "View Proof Image 🔍",
+                        text = if (imageList.size > 1) strings.viewProofPhotos(imageList.size) else strings.viewProofImage,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.primary
@@ -202,19 +204,19 @@ fun TransactionCardItem(
     if (showConfirmDelete && onDelete != null) {
         AlertDialog(
             onDismissRequest = { showConfirmDelete = false },
-            title = { Text("Delete Transaction?") },
-            text = { Text("Are you sure you want to remove this ${tx.type} entry of ${tx.pureWeight}g Pure for ${tx.shopName}?") },
+            title = { Text(strings.deleteTxTitle) },
+            text = { Text(strings.deleteTxConfirm(strings.transactionTypeDisplay(tx.type), tx.pureWeight, tx.shopName)) },
             confirmButton = {
                 TextButton(onClick = {
                     onDelete()
                     showConfirmDelete = false
                 }) {
-                    Text("Delete", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                    Text(strings.delete, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showConfirmDelete = false }) {
-                    Text("Cancel")
+                    Text(strings.cancel)
                 }
             }
         )
@@ -225,7 +227,7 @@ fun TransactionCardItem(
         if (imageList.isNotEmpty()) {
             ImagePreviewDialog(
                 imageUris = imageList,
-                title = "Proof Images - ${tx.shopName} (${tx.date})",
+                title = strings.proofImagesTitle(tx.shopName, tx.date),
                 onDismiss = { showImagePreview = false }
             )
         }

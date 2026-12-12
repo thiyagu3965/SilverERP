@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.HoldSummary
+import com.example.ui.localization.LocalAppStrings
 import com.example.ui.theme.DeliveryBlue
 import com.example.ui.theme.HoldAmber
 import com.example.ui.theme.ReturnGreen
@@ -34,6 +35,7 @@ fun SummaryCardsSection(
     onDeliveryClick: () -> Unit = {},
     onReturnClick: () -> Unit = {}
 ) {
+    val strings = LocalAppStrings.current
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -43,9 +45,9 @@ fun SummaryCardsSection(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             SummaryCard(
-                title = "Total Delivery",
+                title = strings.totalDelivery,
                 value = "${summary.totalDelivery} g",
-                subtitle = "Pure Silver Issued",
+                subtitle = strings.pureSilverIssued,
                 icon = Icons.Default.CallMade,
                 containerColor = Color(0xFFEFF6FF),
                 contentColor = DeliveryBlue,
@@ -54,9 +56,9 @@ fun SummaryCardsSection(
             )
 
             SummaryCard(
-                title = "Total Return",
+                title = strings.totalReturn,
                 value = "${summary.totalReturn} g",
-                subtitle = "Kacha & Fine",
+                subtitle = strings.kachaAndFine,
                 icon = Icons.Default.CallReceived,
                 containerColor = Color(0xFFECFDF5),
                 contentColor = ReturnGreen,
@@ -70,9 +72,9 @@ fun SummaryCardsSection(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             SummaryCard(
-                title = "Current Hold",
+                title = strings.currentHold,
                 value = "${summary.currentHold} g",
-                subtitle = "Delivery - Return",
+                subtitle = strings.deliveryMinusReturn,
                 icon = Icons.Default.Lock,
                 containerColor = Color(0xFFFFFBEB),
                 contentColor = HoldAmber,
@@ -80,9 +82,9 @@ fun SummaryCardsSection(
             )
 
             SummaryCard(
-                title = "Total Shops",
+                title = strings.totalShops,
                 value = "${summary.totalShops}",
-                subtitle = "Active Partners",
+                subtitle = strings.activePartners,
                 icon = Icons.Default.Store,
                 containerColor = Color(0xFFF3E8FF),
                 contentColor = SettlementPurple,
@@ -125,7 +127,11 @@ fun SummaryCard(
                     text = title,
                     style = MaterialTheme.typography.titleSmall,
                     color = Color(0xFF475569),
-                    fontWeight = FontWeight.Medium
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 2,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 6.dp)
                 )
                 Box(
                     modifier = Modifier

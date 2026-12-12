@@ -24,15 +24,18 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.platform.LocalContext
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.example.ui.localization.LocalAppStrings
 import com.example.util.ImageUtils
 
 @Composable
 fun ImagePreviewDialog(
     imageUris: List<String>,
     initialIndex: Int = 0,
-    title: String = "Proof Image",
+    title: String? = null,
     onDismiss: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
+    val displayTitle = title ?: strings.proofImageDefaultTitle
     val validUris = remember(imageUris) { imageUris.filter { it.isNotBlank() } }
     if (validUris.isEmpty()) return
 
@@ -60,14 +63,14 @@ fun ImagePreviewDialog(
                 ) {
                     Column {
                         Text(
-                            text = title,
+                            text = displayTitle,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
                         )
                         if (validUris.size > 1) {
                             Text(
-                                text = "Photo ${currentIndex + 1} of ${validUris.size} (Slide view)",
+                                text = strings.slidePhotoOf(currentIndex + 1, validUris.size),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Color.LightGray
                             )
@@ -80,7 +83,7 @@ fun ImagePreviewDialog(
                             .clip(CircleShape)
                             .background(Color.White.copy(alpha = 0.2f))
                     ) {
-                        Icon(imageVector = Icons.Default.Close, contentDescription = "Close", tint = Color.White)
+                        Icon(imageVector = Icons.Default.Close, contentDescription = strings.close, tint = Color.White)
                     }
                 }
 
@@ -176,7 +179,7 @@ fun ImagePreviewDialog(
 @Composable
 fun ImagePreviewDialog(
     imageUri: String,
-    title: String = "Proof Image",
+    title: String? = null,
     onDismiss: () -> Unit
 ) {
     ImagePreviewDialog(

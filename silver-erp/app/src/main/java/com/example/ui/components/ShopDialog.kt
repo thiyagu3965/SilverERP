@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.example.data.model.Shop
+import com.example.ui.localization.LocalAppStrings
 
 @Composable
 fun ShopDialog(
@@ -22,6 +23,7 @@ fun ShopDialog(
     onDismiss: () -> Unit,
     onSave: (shopName: String, ownerName: String, phone: String, address: String, gstNumber: String, notes: String) -> Unit
 ) {
+    val strings = LocalAppStrings.current
     var shopName by remember { mutableStateOf(existingShop?.shopName ?: "") }
     var ownerName by remember { mutableStateOf(existingShop?.ownerName ?: "") }
     var phone by remember { mutableStateOf(existingShop?.phone ?: "") }
@@ -57,13 +59,13 @@ fun ShopDialog(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = if (existingShop == null) "Add New Shop" else "Edit Shop",
+                            text = if (existingShop == null) strings.addNewShop else strings.editShop,
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )
                     }
                     IconButton(onClick = onDismiss) {
-                        Icon(imageVector = Icons.Default.Close, contentDescription = "Close")
+                        Icon(imageVector = Icons.Default.Close, contentDescription = strings.close)
                     }
                 }
 
@@ -72,8 +74,8 @@ fun ShopDialog(
                 OutlinedTextField(
                     value = shopName,
                     onValueChange = { shopName = it },
-                    label = { Text("Shop Name *") },
-                    placeholder = { Text("e.g. Sri Raja Jewellers") },
+                    label = { Text(strings.shopNameRequired) },
+                    placeholder = { Text(strings.shopNamePlaceholder) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp)
@@ -84,8 +86,8 @@ fun ShopDialog(
                 OutlinedTextField(
                     value = ownerName,
                     onValueChange = { ownerName = it },
-                    label = { Text("Owner Name *") },
-                    placeholder = { Text("e.g. Subba Rao") },
+                    label = { Text(strings.ownerNameRequired) },
+                    placeholder = { Text(strings.ownerNamePlaceholder) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp)
@@ -96,8 +98,8 @@ fun ShopDialog(
                 OutlinedTextField(
                     value = phone,
                     onValueChange = { phone = it },
-                    label = { Text("Phone Number *") },
-                    placeholder = { Text("e.g. +91 98480 22338") },
+                    label = { Text(strings.phoneRequired) },
+                    placeholder = { Text(strings.phonePlaceholder) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp)
@@ -108,8 +110,8 @@ fun ShopDialog(
                 OutlinedTextField(
                     value = address,
                     onValueChange = { address = it },
-                    label = { Text("Address") },
-                    placeholder = { Text("e.g. Main Road, Vijayawada") },
+                    label = { Text(strings.addressFieldLabel) },
+                    placeholder = { Text(strings.addressPlaceholder) },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
                     maxLines = 2
@@ -120,8 +122,8 @@ fun ShopDialog(
                 OutlinedTextField(
                     value = gstNumber,
                     onValueChange = { gstNumber = it },
-                    label = { Text("GST Number (Optional)") },
-                    placeholder = { Text("e.g. 37AAAAA0000A1Z5") },
+                    label = { Text(strings.gstOptional) },
+                    placeholder = { Text(strings.gstPlaceholder) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp)
@@ -132,7 +134,7 @@ fun ShopDialog(
                 OutlinedTextField(
                     value = notes,
                     onValueChange = { notes = it },
-                    label = { Text("Notes (Optional)") },
+                    label = { Text(strings.notesOptional) },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
                     maxLines = 2
@@ -145,7 +147,7 @@ fun ShopDialog(
                     horizontalArrangement = Arrangement.End
                 ) {
                     TextButton(onClick = onDismiss, modifier = Modifier.padding(end = 8.dp)) {
-                        Text("Cancel")
+                        Text(strings.cancel)
                     }
                     Button(
                         onClick = {
@@ -157,7 +159,7 @@ fun ShopDialog(
                         enabled = shopName.isNotBlank() && ownerName.isNotBlank() && phone.isNotBlank(),
                         shape = RoundedCornerShape(10.dp)
                     ) {
-                        Text("Save Shop")
+                        Text(strings.saveShop)
                     }
                 }
             }

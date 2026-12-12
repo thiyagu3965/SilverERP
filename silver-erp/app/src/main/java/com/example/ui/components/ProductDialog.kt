@@ -32,6 +32,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import com.example.data.model.Product
+import com.example.ui.localization.LocalAppStrings
 import com.example.util.ImageUtils
 
 @Composable
@@ -40,6 +41,7 @@ fun ProductDialog(
     onSave: (productName: String, category: String, defaultWeight: Double, imageUri: String) -> Unit,
     existingProduct: Product? = null
 ) {
+    val strings = LocalAppStrings.current
     var productName by remember(existingProduct) { mutableStateOf(existingProduct?.productName ?: "") }
     var category by remember(existingProduct) { mutableStateOf(existingProduct?.category?.ifBlank { "Anklets" } ?: "Anklets") }
     var defaultWeightText by remember(existingProduct) {
@@ -90,13 +92,13 @@ fun ProductDialog(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = if (existingProduct == null) "Add Silver Product" else "Edit Silver Product",
+                            text = if (existingProduct == null) strings.addSilverProduct else strings.editSilverProduct,
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )
                     }
                     IconButton(onClick = onDismiss) {
-                        Icon(imageVector = Icons.Default.Close, contentDescription = "Close")
+                        Icon(imageVector = Icons.Default.Close, contentDescription = strings.close)
                     }
                 }
 
@@ -113,9 +115,9 @@ fun ProductDialog(
                 OutlinedTextField(
                     value = productName,
                     onValueChange = { productName = it },
-                    label = { Text("Product Name(s) *") },
-                    placeholder = { Text("e.g. Payal, Leg Chain, Anklet, Rings") },
-                    supportingText = { Text("Tip: Separate multiple product names with commas") },
+                    label = { Text(strings.productNamesRequired) },
+                    placeholder = { Text(strings.productNamesPlaceholder) },
+                    supportingText = { Text(strings.productNamesTip) },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp)
                 )
@@ -124,7 +126,7 @@ fun ProductDialog(
 
                 // Preset Product Chips for Quick Selection
                 Text(
-                    text = "Quick Map Presets:",
+                    text = strings.quickMapPresets,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold
@@ -164,7 +166,7 @@ fun ProductDialog(
                         value = category,
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text("Category") },
+                        label = { Text(strings.categoryLabel) },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = categoryExpanded) },
                         modifier = Modifier
                             .menuAnchor(MenuAnchorType.PrimaryNotEditable)
@@ -192,7 +194,7 @@ fun ProductDialog(
                 OutlinedTextField(
                     value = defaultWeightText,
                     onValueChange = { defaultWeightText = it },
-                    label = { Text("Default Weight (g)") },
+                    label = { Text(strings.defaultWeightField) },
                     placeholder = { Text("e.g. 250") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth(),
@@ -214,7 +216,7 @@ fun ProductDialog(
                     ) {
                         Icon(imageVector = Icons.Default.AddPhotoAlternate, contentDescription = null)
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(if (imageUriText.isEmpty()) "Upload Image" else "Change Image")
+                        Text(if (imageUriText.isEmpty()) strings.uploadImage else strings.changeImage)
                     }
 
                     if (imageUriText.isNotEmpty()) {
@@ -262,7 +264,7 @@ fun ProductDialog(
                     horizontalArrangement = Arrangement.End
                 ) {
                     TextButton(onClick = onDismiss, modifier = Modifier.padding(end = 8.dp)) {
-                        Text("Cancel")
+                        Text(strings.cancel)
                     }
                     Button(
                         onClick = {
@@ -275,7 +277,7 @@ fun ProductDialog(
                         enabled = productName.isNotBlank(),
                         shape = RoundedCornerShape(10.dp)
                     ) {
-                        Text("Save Product")
+                        Text(strings.saveProduct)
                     }
                 }
             }

@@ -2,13 +2,15 @@ package com.example.ui.screens.reports
 
 import android.content.Context
 import android.content.Intent
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Assessment
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -17,14 +19,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.data.model.Shop
+import com.example.data.model.StatementCalculator
+import com.example.data.model.StatementRow
 import com.example.data.model.Transaction
 import com.example.data.model.TransactionType
-import com.example.ui.components.TransactionCardItem
+import com.example.ui.localization.LocalAppStrings
 import com.example.ui.theme.DeliveryBlue
 import com.example.ui.theme.HoldAmber
 import com.example.ui.theme.ReturnGreen
+import com.example.util.ReportPdfGenerator
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -34,13 +42,22 @@ fun ReportsScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val strings = LocalAppStrings.current
     var selectedShopId by remember { mutableStateOf<Long?>(null) }
-    var selectedShopName by remember { mutableStateOf("All Shops") }
     var expandedShopDropdown by remember { mutableStateOf(false) }
+
+    val selectedShopName = remember(selectedShopId, shops, strings) {
+        if (selectedShopId == null) strings.allShops
+        else shops.find { it.id == selectedShopId }?.shopName ?: strings.allShops
+    }
 
     val filteredTransactions = remember(transactions, selectedShopId) {
         if (selectedShopId == null) transactions
         else transactions.filter { it.shopId == selectedShopId }
+    }
+
+    val statementRows = remember(filteredTransactions) {
+        StatementCalculator.buildStatementRows(filteredTransactions)
     }
 
     // Calculations
@@ -55,25 +72,45 @@ fun ReportsScreen(
     val roundedReturn = Math.round(returnSum * 10.0) / 10.0
     val roundedHold = Math.round((deliverySum - returnSum) * 10.0) / 10.0
 
-    fun shareReport(ctx: Context) {
-        val reportBuilder = StringBuilder()
-        reportBuilder.append("--- SILVER ERP REPORT ---\n")
-        reportBuilder.append("Shop Filter: $selectedShopName\n")
-        reportBuilder.append("Total Delivery Pure Weight: $roundedDelivery g\n")
-        reportBuilder.append("Total Return Pure Weight: $roundedReturn g\n")
-        reportBuilder.append("Current Hold Balance: $roundedHold g\n\n")
-        reportBuilder.append("Transactions (${filteredTransactions.size} records):\n")
-
-        filteredTransactions.forEach { tx ->
-            reportBuilder.append("${tx.date} | ${tx.shopName} | ${tx.type} | Pure: ${tx.pureWeight}g (Gross: ${tx.weight}g @ ${tx.touch}%)\n")
+    fun extractPdfReport(ctx: Context) {
+        try {
+            val pdfUri = ReportPdfGenerator.generateStatementPdf(
+                context = ctx,
+                shopName = selectedShopName,
+                rows = statementRows,
+                totalDelivery = roundedDelivery,
+                totalReturn = roundedReturn,
+                currentHold = roundedHold,
+                strings = strings,
+                isAllShops = selectedShopId == null
+            )
+            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "application/pdf"
+                putExtra(Intent.EXTRA_STREAM, pdfUri)
+                putExtra(Intent.EXTRA_SUBJECT, "KKY SILVERS - $selectedShopName")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            ctx.startActivity(Intent.createChooser(sendIntent, strings.pdfShareTitle))
+        } catch (e: Exception) {
+            Toast.makeText(ctx, strings.pdfFailedMessage(e.localizedMessage ?: ""), Toast.LENGTH_LONG).show()
         }
+    }
 
+    fun shareTextReport(ctx: Context) {
+        val text = StatementCalculator.formatReportText(
+            shopName = selectedShopName,
+            rows = statementRows,
+            totalDelivery = roundedDelivery,
+            totalReturn = roundedReturn,
+            currentHold = roundedHold,
+            strings = strings
+        )
         val sendIntent = Intent().apply {
             action = Intent.ACTION_SEND
-            putExtra(Intent.EXTRA_TEXT, reportBuilder.toString())
+            putExtra(Intent.EXTRA_TEXT, text)
             type = "text/plain"
         }
-        ctx.startActivity(Intent.createChooser(sendIntent, "Share Silver ERP Report"))
+        ctx.startActivity(Intent.createChooser(sendIntent, strings.textShareTitle))
     }
 
     Column(
@@ -91,27 +128,44 @@ fun ReportsScreen(
                     imageVector = Icons.Default.Assessment,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(28.dp)
+                    modifier = Modifier.size(26.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Reports & Analytics",
+                    text = strings.reportsTitle,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )
             }
 
-            Button(
-                onClick = { shareReport(context) },
-                shape = RoundedCornerShape(10.dp)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Icon(imageVector = Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("Share Report")
+                FilledTonalIconButton(onClick = { shareTextReport(context) }) {
+                    Icon(
+                        imageVector = Icons.Default.Share,
+                        contentDescription = strings.shareTextStatement
+                    )
+                }
+
+                Button(
+                    onClick = { extractPdfReport(context) },
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.PictureAsPdf,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(strings.extractPdf)
+                }
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         // Shop Dropdown Filter
         ExposedDropdownMenuBox(
@@ -122,7 +176,7 @@ fun ReportsScreen(
                 value = selectedShopName,
                 onValueChange = {},
                 readOnly = true,
-                label = { Text("Filter by Shop") },
+                label = { Text(strings.filterByShop) },
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedShopDropdown) },
                 modifier = Modifier
                     .menuAnchor(MenuAnchorType.PrimaryNotEditable)
@@ -134,10 +188,9 @@ fun ReportsScreen(
                 onDismissRequest = { expandedShopDropdown = false }
             ) {
                 DropdownMenuItem(
-                    text = { Text("All Shops", fontWeight = FontWeight.Bold) },
+                    text = { Text(strings.allShops, fontWeight = FontWeight.Bold) },
                     onClick = {
                         selectedShopId = null
-                        selectedShopName = "All Shops"
                         expandedShopDropdown = false
                     }
                 )
@@ -146,7 +199,6 @@ fun ReportsScreen(
                         text = { Text(shop.shopName) },
                         onClick = {
                             selectedShopId = shop.id
-                            selectedShopName = shop.shopName
                             expandedShopDropdown = false
                         }
                     )
@@ -154,7 +206,7 @@ fun ReportsScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         // Summary Banner
         Card(
@@ -162,61 +214,235 @@ fun ReportsScreen(
             shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
+            Column(modifier = Modifier.padding(14.dp)) {
                 Text(
-                    text = "Holding Balance Summary ($selectedShopName)",
-                    style = MaterialTheme.typography.titleMedium,
+                    text = strings.statementSummary(selectedShopName),
+                    style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceAround
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Total Delivery", style = MaterialTheme.typography.labelMedium, color = Color.Gray)
-                        Text("$roundedDelivery g", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = DeliveryBlue)
+                        Text(strings.totalDelivery, style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                        Text("$roundedDelivery g", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = DeliveryBlue)
                     }
 
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Total Return", style = MaterialTheme.typography.labelMedium, color = Color.Gray)
-                        Text("$roundedReturn g", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ReturnGreen)
+                        Text(strings.totalReturn, style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                        Text("$roundedReturn g", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = ReturnGreen)
                     }
 
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Current Hold", style = MaterialTheme.typography.labelMedium, color = Color.Gray)
-                        Text("$roundedHold g", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, color = HoldAmber)
+                        Text(strings.currentHold, style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                        Text("$roundedHold g", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold, color = HoldAmber)
                     }
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         Text(
-            text = "Report Statement (${filteredTransactions.size} Records)",
-            style = MaterialTheme.typography.titleMedium,
+            text = strings.bankStyleStatementCount(statementRows.size),
+            style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold
         )
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        if (filteredTransactions.isEmpty()) {
+        if (statementRows.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("No transaction data available for this report.", color = Color.Gray)
+                Text(strings.noReportData, color = Color.Gray)
             }
         } else {
-            LazyColumn(
+            Card(
                 modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                contentPadding = PaddingValues(bottom = 20.dp)
+                shape = RoundedCornerShape(14.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
-                items(filteredTransactions) { tx ->
-                    TransactionCardItem(tx = tx)
+                Column(modifier = Modifier.fillMaxSize()) {
+                    StatementTableHeader()
+                    HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(bottom = 12.dp)
+                    ) {
+                        itemsIndexed(statementRows) { index, row ->
+                            StatementTableRow(
+                                row = row,
+                                showShopName = selectedShopId == null,
+                                isAlternate = index % 2 == 1
+                            )
+                            HorizontalDivider(
+                                thickness = 0.5.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                            )
+                        }
+                    }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun StatementTableHeader() {
+    val strings = LocalAppStrings.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+            .padding(horizontal = 10.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = strings.colDate,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            fontSize = 11.sp,
+            modifier = Modifier.weight(1.3f)
+        )
+        Text(
+            text = strings.colType,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            fontSize = 11.sp,
+            modifier = Modifier.weight(1.0f)
+        )
+        Text(
+            text = strings.colWeight,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            fontSize = 11.sp,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(0.95f)
+        )
+        Text(
+            text = strings.colTouch,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            fontSize = 11.sp,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(0.9f)
+        )
+        Text(
+            text = strings.colPure,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            fontSize = 11.sp,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1.0f)
+        )
+        Text(
+            text = strings.colBalanceShort,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            fontSize = 10.5.sp,
+            lineHeight = 13.sp,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(1.4f)
+        )
+    }
+}
+
+@Composable
+private fun StatementTableRow(
+    row: StatementRow,
+    showShopName: Boolean,
+    isAlternate: Boolean
+) {
+    val strings = LocalAppStrings.current
+    val tx = row.transaction
+    val typeEnum = TransactionType.fromLabel(tx.type)
+    val typeColor = if (typeEnum.isDeliveryType) DeliveryBlue else ReturnGreen
+    val balanceColor = if (row.runningBalance < 0) MaterialTheme.colorScheme.error else Color(0xFF0F172A)
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                if (isAlternate) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.18f)
+                else Color.Transparent
+            )
+            .padding(horizontal = 10.dp, vertical = 9.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = tx.date,
+                style = MaterialTheme.typography.bodySmall,
+                fontSize = 10.5.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1.3f)
+            )
+            Text(
+                text = strings.transactionTypeDisplay(tx.type),
+                style = MaterialTheme.typography.bodySmall,
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = typeColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1.0f)
+            )
+            Text(
+                text = "${tx.weight}",
+                style = MaterialTheme.typography.bodySmall,
+                fontSize = 10.5.sp,
+                textAlign = TextAlign.End,
+                maxLines = 1,
+                modifier = Modifier.weight(0.95f)
+            )
+            Text(
+                text = StatementCalculator.formatTouch(tx.touch, tx.touchAdjustment),
+                style = MaterialTheme.typography.bodySmall,
+                fontSize = 10.sp,
+                textAlign = TextAlign.End,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(0.9f)
+            )
+            Text(
+                text = "${tx.pureWeight}",
+                style = MaterialTheme.typography.bodySmall,
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.Medium,
+                textAlign = TextAlign.End,
+                maxLines = 1,
+                modifier = Modifier.weight(1.0f)
+            )
+            Text(
+                text = "${row.runningBalance}",
+                style = MaterialTheme.typography.bodySmall,
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.Bold,
+                color = balanceColor,
+                textAlign = TextAlign.End,
+                maxLines = 1,
+                modifier = Modifier.weight(1.4f)
+            )
+        }
+
+        if (showShopName && tx.shopName.isNotBlank()) {
+            Text(
+                text = tx.shopName,
+                style = MaterialTheme.typography.labelSmall,
+                fontSize = 9.5.sp,
+                color = Color.Gray,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 2.dp)
+            )
         }
     }
 }

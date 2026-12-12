@@ -40,6 +40,7 @@ import com.example.ui.theme.ReturnGreen
 import com.example.ui.theme.SilverPrimary
 
 import com.example.data.model.Product
+import com.example.ui.localization.LocalAppStrings
 
 @Composable
 fun DashboardScreen(
@@ -76,6 +77,7 @@ fun DashboardScreen(
     onDeleteTransaction: (Transaction) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val strings = LocalAppStrings.current
     var showAddTransactionDialog by remember { mutableStateOf(false) }
     var editingTransaction by remember { mutableStateOf<Transaction?>(null) }
 
@@ -131,13 +133,13 @@ fun DashboardScreen(
                     ) {
                         Column {
                             Text(
-                                text = "Silver ERP Wholesale",
+                                text = strings.wholesaleTag,
                                 style = MaterialTheme.typography.labelMedium,
                                 color = Color(0xFF94A3B8)
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "Business Dashboard",
+                                text = strings.businessDashboard,
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White
@@ -151,7 +153,7 @@ fun DashboardScreen(
                         ) {
                             Icon(imageVector = Icons.Default.Add, contentDescription = null)
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("New Entry")
+                            Text(strings.newEntry)
                         }
                     }
                 }
@@ -176,12 +178,12 @@ fun DashboardScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Shop Hold Summaries",
+                            text = strings.shopHoldSummaries,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                         TextButton(onClick = onNavigateToShops) {
-                            Text("View All")
+                            Text(strings.viewAll)
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                                 contentDescription = null,
@@ -194,7 +196,7 @@ fun DashboardScreen(
 
                     if (shopHoldSummaries.isEmpty()) {
                         Text(
-                            text = "No shops registered yet. Add a shop to view hold summary.",
+                            text = strings.noShopsDashboard,
                             style = MaterialTheme.typography.bodySmall,
                             color = Color.Gray
                         )
@@ -236,7 +238,7 @@ fun DashboardScreen(
                                             modifier = Modifier.fillMaxWidth(),
                                             horizontalArrangement = Arrangement.SpaceBetween
                                         ) {
-                                            Text("Delivery", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                                            Text(strings.deliveryShort, style = MaterialTheme.typography.labelSmall, color = Color.Gray)
                                             Text("$del g", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = DeliveryBlue)
                                         }
 
@@ -244,7 +246,7 @@ fun DashboardScreen(
                                             modifier = Modifier.fillMaxWidth(),
                                             horizontalArrangement = Arrangement.SpaceBetween
                                         ) {
-                                            Text("Return", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                                            Text(strings.returnShort, style = MaterialTheme.typography.labelSmall, color = Color.Gray)
                                             Text("$ret g", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = ReturnGreen)
                                         }
 
@@ -259,7 +261,7 @@ fun DashboardScreen(
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Text(
-                                                text = "Hold: $hold g",
+                                                text = "${strings.holdLabel}: $hold g",
                                                 style = MaterialTheme.typography.labelMedium,
                                                 fontWeight = FontWeight.Bold,
                                                 color = HoldAmber
@@ -281,12 +283,12 @@ fun DashboardScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Recent Transactions Ledger",
+                        text = strings.recentTransactionsLedger,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     TextButton(onClick = onNavigateToTransactions) {
-                        Text("Full Ledger")
+                        Text(strings.fullLedger)
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                             contentDescription = null,
@@ -309,10 +311,10 @@ fun DashboardScreen(
                                 .padding(24.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Text("No transactions recorded yet.", style = MaterialTheme.typography.bodyMedium, color = Color.Gray)
+                            Text(strings.noTransactionsYet, style = MaterialTheme.typography.bodyMedium, color = Color.Gray)
                             Spacer(modifier = Modifier.height(8.dp))
                             Button(onClick = { showAddTransactionDialog = true }) {
-                                Text("Add First Transaction")
+                                Text(strings.addFirstTransaction)
                             }
                         }
                     }
