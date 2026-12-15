@@ -1,6 +1,8 @@
 package com.example.ui.screens.shops
 
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -8,7 +10,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Phone
@@ -18,18 +19,35 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.model.Product
 import com.example.data.model.Shop
 import com.example.data.model.Transaction
 import com.example.data.model.TransactionType
+import com.example.ui.components.HeritageFab
+import com.example.ui.components.HeritageGoldPill
+import com.example.ui.components.HeritageMandalaBackdrop
 import com.example.ui.components.ShopDialog
 import com.example.ui.components.TransactionCardItem
+import com.example.ui.components.TransactionDialog
+import com.example.ui.components.heritageCardBorder
+import com.example.ui.components.heritageCardContainerBrush
+import com.example.ui.components.tactile3DInnerBevel
 import com.example.ui.localization.LocalAppStrings
-import com.example.ui.theme.adaptiveDeliveryColor
-import com.example.ui.theme.adaptiveHoldColor
+import com.example.ui.theme.GoldAntique
+import com.example.ui.theme.GoldBright
+import com.example.ui.theme.GoldChampagne
+import com.example.ui.theme.HeritageCharcoal
+import com.example.ui.theme.HeritageCharcoalDeep
+import com.example.ui.theme.adaptiveCardBorderColor
+import com.example.ui.theme.adaptiveGoldColor
 import com.example.ui.theme.adaptiveReturnColor
+import com.example.ui.theme.isAppDarkTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,20 +78,31 @@ fun ShopsScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .padding(horizontal = 14.dp, vertical = 12.dp)
         ) {
-            // Search Bar
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
                 placeholder = { Text(strings.searchShopsHint) },
-                leadingIcon = { Icon(imageVector = Icons.Default.Search, contentDescription = null) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Default.Search,
+                        contentDescription = null,
+                        tint = adaptiveGoldColor()
+                    )
+                },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = adaptiveGoldColor(),
+                    unfocusedBorderColor = adaptiveCardBorderColor(),
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface
+                ),
                 singleLine = true
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
             if (filteredShops.isEmpty()) {
                 Box(
@@ -89,10 +118,9 @@ fun ShopsScreen(
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(bottom = 80.dp)
+                    contentPadding = PaddingValues(bottom = 86.dp)
                 ) {
                     items(filteredShops) { shop ->
-                        // Compute shop metrics
                         val shopTxs = transactions.filter { it.shopId == shop.id }
                         var del = 0.0
                         var ret = 0.0
@@ -110,7 +138,6 @@ fun ShopsScreen(
                             delivery = roundedDel,
                             returnWeight = roundedRet,
                             hold = hold,
-                            txCount = shopTxs.size,
                             onClick = { onShopClick(shop.id) },
                             onEdit = { editingShop = shop },
                             onDelete = { onDeleteShop(shop) }
@@ -120,15 +147,13 @@ fun ShopsScreen(
             }
         }
 
-        FloatingActionButton(
+        HeritageFab(
             onClick = { showAddShopDialog = true },
+            contentDescription = "Add Shop",
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(20.dp),
-            containerColor = MaterialTheme.colorScheme.primary
-        ) {
-            Icon(imageVector = Icons.Default.Add, contentDescription = "Add Shop")
-        }
+                .padding(20.dp)
+        )
     }
 
     if (showAddShopDialog) {
@@ -166,28 +191,37 @@ fun ShopCardItem(
     delivery: Double,
     returnWeight: Double,
     hold: Double,
-    txCount: Int,
     onClick: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
     val strings = LocalAppStrings.current
-    val deliveryColor = adaptiveDeliveryColor()
+    val isDark = isAppDarkTheme()
     val returnColor = adaptiveReturnColor()
-    val holdColor = adaptiveHoldColor()
+    val goldColor = adaptiveGoldColor()
     val subtleTextColor = MaterialTheme.colorScheme.onSurfaceVariant
     var showConfirmDelete by remember { mutableStateOf(false) }
+    val cardShape = RoundedCornerShape(16.dp)
 
     Card(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(
+                elevation = if (isDark) 2.dp else 3.dp,
+                shape = cardShape,
+                spotColor = GoldAntique.copy(alpha = 0.25f)
+            )
+            .clip(cardShape)
+            .clickable(onClick = onClick),
+        shape = cardShape,
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        border = heritageCardBorder()
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .background(brush = heritageCardContainerBrush())
+                .tactile3DInnerBevel(cornerRadius = 16.dp, isDark = isDark)
                 .padding(16.dp)
         ) {
             Row(
@@ -199,36 +233,59 @@ fun ShopCardItem(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Store,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(
+                                brush = Brush.verticalGradient(
+                                    colors = listOf(Color(0xFFB32838), Color(0xFF7B1522))
+                                )
+                            )
+                            .border(
+                                width = 0.8.dp,
+                                color = GoldChampagne.copy(alpha = 0.7f),
+                                shape = RoundedCornerShape(10.dp)
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Store,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
                     Text(
                         text = shop.shopName,
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        color = if (isDark) GoldBright else MaterialTheme.colorScheme.onSurface
                     )
                 }
 
                 Row {
-                    IconButton(onClick = onEdit) {
+                    IconButton(onClick = onEdit, modifier = Modifier.size(34.dp)) {
                         Icon(
                             imageVector = Icons.Default.Edit,
                             contentDescription = strings.editShop,
-                            tint = MaterialTheme.colorScheme.primary
+                            tint = goldColor,
+                            modifier = Modifier.size(19.dp)
                         )
                     }
-                    IconButton(onClick = { showConfirmDelete = true }) {
+                    IconButton(onClick = { showConfirmDelete = true }, modifier = Modifier.size(34.dp)) {
                         Icon(
                             imageVector = Icons.Default.Delete,
                             contentDescription = strings.deleteShopTitle,
-                            tint = subtleTextColor
+                            tint = goldColor.copy(alpha = 0.85f),
+                            modifier = Modifier.size(19.dp)
                         )
                     }
                 }
             }
+
+            Spacer(modifier = Modifier.height(6.dp))
 
             Text(
                 text = "${strings.ownerPrefix} ${shop.ownerName}",
@@ -259,27 +316,39 @@ fun ShopCardItem(
                 )
             }
 
-            HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 10.dp),
+                color = adaptiveCardBorderColor().copy(alpha = 0.7f)
+            )
 
-            // Pure Weight Balance Row
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(strings.deliveryShort, style = MaterialTheme.typography.labelSmall, color = subtleTextColor)
-                    Text("$delivery g", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = deliveryColor)
+                    Text(
+                        text = "$delivery g",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = if (isDark) GoldChampagne else MaterialTheme.colorScheme.onSurface
+                    )
                 }
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(strings.returnShort, style = MaterialTheme.typography.labelSmall, color = subtleTextColor)
-                    Text("$returnWeight g", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = returnColor)
+                    Text(
+                        text = "$returnWeight g",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = returnColor
+                    )
                 }
 
-                Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {
-                    Text(strings.currentHold, style = MaterialTheme.typography.labelSmall, color = subtleTextColor)
-                    Text("$hold g", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold, color = holdColor)
-                }
+                HeritageGoldPill(
+                    text = "$hold g"
+                )
             }
         }
     }
@@ -341,6 +410,7 @@ fun ShopDetailScreen(
     modifier: Modifier = Modifier
 ) {
     val strings = LocalAppStrings.current
+    val isDark = isAppDarkTheme()
     val shop = remember(shops, shopId) { shops.find { it.id == shopId } }
     val shopTxs = remember(transactions, shopId) { transactions.filter { it.shopId == shopId } }
 
@@ -370,7 +440,7 @@ fun ShopDetailScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp)
+                .padding(horizontal = 14.dp, vertical = 12.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -381,11 +451,12 @@ fun ShopDetailScreen(
                     IconButton(onClick = onBack) {
                         Icon(imageVector = Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = shop.shopName,
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        color = if (isDark) GoldChampagne else MaterialTheme.colorScheme.onBackground
                     )
                 }
 
@@ -393,53 +464,92 @@ fun ShopDetailScreen(
                     Icon(
                         imageVector = Icons.Default.Edit,
                         contentDescription = strings.editShop,
-                        tint = MaterialTheme.colorScheme.primary
+                        tint = adaptiveGoldColor()
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
-            // Shop Detail Summary Header Card
+            // Shop Detail Summary Hero Card
+            val detailShape = RoundedCornerShape(20.dp)
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f))
+                shape = detailShape,
+                colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+                border = BorderStroke(
+                    width = 1.5.dp,
+                    brush = Brush.linearGradient(listOf(GoldChampagne, GoldAntique, GoldChampagne))
+                )
             ) {
-                Column(
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(18.dp)
+                        .background(
+                            brush = Brush.horizontalGradient(
+                                colors = listOf(HeritageCharcoal, HeritageCharcoalDeep, Color(0xFF1F1A14))
+                            )
+                        )
                 ) {
-                    Text("${strings.ownerPrefix} ${shop.ownerName}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text("${strings.phoneLabel}: ${shop.phone}", style = MaterialTheme.typography.bodyMedium)
-                    if (shop.address.isNotBlank()) Text("${strings.addressLabel}: ${shop.address}", style = MaterialTheme.typography.bodySmall)
-                    if (shop.gstNumber.isNotBlank()) Text("${strings.gstLabel}: ${shop.gstNumber}", style = MaterialTheme.typography.bodySmall)
+                    HeritageMandalaBackdrop(
+                        modifier = Modifier.matchParentSize(),
+                        lineColor = GoldChampagne
+                    )
 
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceAround
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(18.dp)
                     ) {
-                        val deliveryColor = adaptiveDeliveryColor()
-                        val returnColor = adaptiveReturnColor()
-                        val holdColor = adaptiveHoldColor()
-                        val subtleTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(strings.totalDelivery, style = MaterialTheme.typography.labelMedium, color = subtleTextColor)
-                            Text("$roundedDel g", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = deliveryColor)
+                        Text(
+                            text = "${strings.ownerPrefix} ${shop.ownerName}",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = GoldChampagne
+                        )
+                        Text(
+                            text = "${strings.phoneLabel}: ${shop.phone}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color(0xFFE5DCCB)
+                        )
+                        if (shop.address.isNotBlank()) {
+                            Text(
+                                text = "${strings.addressLabel}: ${shop.address}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color(0xFFC4B69C)
+                            )
+                        }
+                        if (shop.gstNumber.isNotBlank()) {
+                            Text(
+                                text = "${strings.gstLabel}: ${shop.gstNumber}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color(0xFFC4B69C)
+                            )
                         }
 
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(strings.totalReturn, style = MaterialTheme.typography.labelMedium, color = subtleTextColor)
-                            Text("$roundedRet g", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = returnColor)
-                        }
+                        HorizontalDivider(
+                            modifier = Modifier.padding(vertical = 12.dp),
+                            color = GoldAntique.copy(alpha = 0.4f)
+                        )
 
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(strings.currentHold, style = MaterialTheme.typography.labelMedium, color = subtleTextColor)
-                            Text("$hold g", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = holdColor)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceAround
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(strings.totalDelivery, style = MaterialTheme.typography.labelMedium, color = Color(0xFFC4B69C))
+                                Text("$roundedDel g", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = GoldChampagne)
+                            }
+
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(strings.totalReturn, style = MaterialTheme.typography.labelMedium, color = Color(0xFFC4B69C))
+                                Text("$roundedRet g", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color(0xFF34D399))
+                            }
+
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(strings.currentHold, style = MaterialTheme.typography.labelMedium, color = Color(0xFFC4B69C))
+                                Text("$hold g", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = Color(0xFFF4B956))
+                            }
                         }
                     }
                 }
@@ -463,7 +573,7 @@ fun ShopDetailScreen(
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
-                    contentPadding = PaddingValues(bottom = 80.dp)
+                    contentPadding = PaddingValues(bottom = 86.dp)
                 ) {
                     items(shopTxs) { tx ->
                         TransactionCardItem(
@@ -476,15 +586,13 @@ fun ShopDetailScreen(
             }
         }
 
-        FloatingActionButton(
+        HeritageFab(
             onClick = { showAddTxDialog = true },
+            contentDescription = "Add Transaction",
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(20.dp),
-            containerColor = MaterialTheme.colorScheme.primary
-        ) {
-            Icon(imageVector = Icons.Default.Add, contentDescription = "Add Transaction")
-        }
+                .padding(20.dp)
+        )
     }
 
     if (showEditShopDialog) {
@@ -507,7 +615,7 @@ fun ShopDetailScreen(
     }
 
     if (showAddTxDialog) {
-        com.example.ui.components.TransactionDialog(
+        TransactionDialog(
             shops = shops,
             products = products,
             onDismiss = { showAddTxDialog = false },
@@ -518,7 +626,7 @@ fun ShopDetailScreen(
     }
 
     if (editingTransaction != null) {
-        com.example.ui.components.TransactionDialog(
+        TransactionDialog(
             shops = shops,
             products = products,
             existingTransaction = editingTransaction,

@@ -6,9 +6,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.FilterList
-import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -16,14 +13,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.data.model.Product
 import com.example.data.model.Shop
 import com.example.data.model.Transaction
 import com.example.data.model.TransactionType
+import com.example.ui.components.HeritageFab
 import com.example.ui.components.TransactionCardItem
 import com.example.ui.components.TransactionDialog
 import com.example.ui.localization.LocalAppStrings
-
-import com.example.data.model.Product
+import com.example.ui.theme.adaptiveCardBorderColor
+import com.example.ui.theme.adaptiveGoldColor
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -82,22 +81,32 @@ fun TransactionsScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .padding(horizontal = 14.dp, vertical = 12.dp)
         ) {
-            // Search Input
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
                 placeholder = { Text(strings.searchTransactionsHint) },
-                leadingIcon = { Icon(imageVector = Icons.Default.Search, contentDescription = null) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Default.Search,
+                        contentDescription = null,
+                        tint = adaptiveGoldColor()
+                    )
+                },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = adaptiveGoldColor(),
+                    unfocusedBorderColor = adaptiveCardBorderColor(),
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface
+                ),
                 singleLine = true
             )
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Filter Chips Row
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -123,7 +132,6 @@ fun TransactionsScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Filter Summary Count
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -153,7 +161,7 @@ fun TransactionsScreen(
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
-                    contentPadding = PaddingValues(bottom = 80.dp)
+                    contentPadding = PaddingValues(bottom = 86.dp)
                 ) {
                     items(filteredTransactions) { tx ->
                         TransactionCardItem(
@@ -166,15 +174,13 @@ fun TransactionsScreen(
             }
         }
 
-        FloatingActionButton(
+        HeritageFab(
             onClick = { showAddTransactionDialog = true },
+            contentDescription = strings.newTransaction,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(20.dp),
-            containerColor = MaterialTheme.colorScheme.primary
-        ) {
-            Icon(imageVector = Icons.Default.Add, contentDescription = strings.newTransaction)
-        }
+                .padding(20.dp)
+        )
     }
 
     if (showAddTransactionDialog) {

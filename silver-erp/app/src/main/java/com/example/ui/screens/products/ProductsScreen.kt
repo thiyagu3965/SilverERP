@@ -3,13 +3,13 @@ package com.example.ui.screens.products
 import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -21,6 +21,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -28,14 +29,24 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.data.model.Product
+import com.example.ui.components.HeritageCrimsonButton
+import com.example.ui.components.HeritageFab
 import com.example.ui.components.ImagePreviewDialog
 import com.example.ui.components.ProductDialog
+import com.example.ui.components.heritageCardBorder
+import com.example.ui.components.heritageCardContainerBrush
+import com.example.ui.components.tactile3DInnerBevel
 import com.example.ui.localization.LocalAppStrings
 import com.example.ui.localization.TamilStrings
+import com.example.ui.theme.GoldAntique
+import com.example.ui.theme.GoldBright
+import com.example.ui.theme.GoldChampagne
 import com.example.ui.theme.SilverErpTheme
+import com.example.ui.theme.adaptiveCardBorderColor
+import com.example.ui.theme.adaptiveGoldColor
+import com.example.ui.theme.isAppDarkTheme
 import com.example.util.ImageUtils
 import com.example.util.ReportPdfGenerator
 import kotlinx.coroutines.launch
@@ -51,6 +62,7 @@ fun ProductsScreen(
 ) {
     val context = LocalContext.current
     val strings = LocalAppStrings.current
+    val isDark = isAppDarkTheme()
     val coroutineScope = rememberCoroutineScope()
     var searchQuery by remember { mutableStateOf("") }
     var showAddProductDialog by remember { mutableStateOf(false) }
@@ -101,7 +113,6 @@ fun ProductsScreen(
                 .fillMaxSize()
                 .padding(horizontal = 14.dp, vertical = 10.dp)
         ) {
-            // Common Header Row with Export PDF Button
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -114,7 +125,7 @@ fun ProductsScreen(
                     Icon(
                         imageVector = Icons.Default.Category,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = adaptiveGoldColor(),
                         modifier = Modifier.size(24.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -122,6 +133,7 @@ fun ProductsScreen(
                         text = strings.navProducts,
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
+                        color = if (isDark) GoldChampagne else MaterialTheme.colorScheme.onBackground,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -133,42 +145,38 @@ fun ProductsScreen(
                     )
                 }
 
-                Button(
+                HeritageCrimsonButton(
+                    text = if (isExporting) strings.generatingReport else strings.exportPdf,
+                    icon = Icons.Default.PictureAsPdf,
                     onClick = { exportProductsPdf() },
                     enabled = !isExporting && filteredProducts.isNotEmpty(),
-                    shape = RoundedCornerShape(10.dp),
+                    isLoading = isExporting,
+                    cornerRadius = 10.dp,
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
-                ) {
-                    if (isExporting) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
-                            strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.onPrimary
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(strings.generatingReport, fontSize = 12.sp, maxLines = 1, softWrap = false)
-                    } else {
-                        Icon(
-                            imageVector = Icons.Default.PictureAsPdf,
-                            contentDescription = null,
-                            modifier = Modifier.size(17.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(strings.exportPdf, maxLines = 1, softWrap = false)
-                    }
-                }
+                )
             }
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            // Search Bar
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
                 placeholder = { Text(strings.searchProductsHint) },
-                leadingIcon = { Icon(imageVector = Icons.Default.Search, contentDescription = null) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Default.Search,
+                        contentDescription = null,
+                        tint = adaptiveGoldColor()
+                    )
+                },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = adaptiveGoldColor(),
+                    unfocusedBorderColor = adaptiveCardBorderColor(),
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface
+                ),
                 singleLine = true
             )
 
@@ -187,7 +195,7 @@ fun ProductsScreen(
             } else {
                 LazyColumn(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(bottom = 84.dp),
+                    contentPadding = PaddingValues(bottom = 86.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
                     items(filteredProducts, key = { it.id }) { product ->
@@ -208,15 +216,13 @@ fun ProductsScreen(
             }
         }
 
-        FloatingActionButton(
+        HeritageFab(
             onClick = { showAddProductDialog = true },
+            contentDescription = "Add Product",
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(20.dp),
-            containerColor = MaterialTheme.colorScheme.primary
-        ) {
-            Icon(imageVector = Icons.Default.Add, contentDescription = "Add Product")
-        }
+                .padding(20.dp)
+        )
     }
 
     if (showAddProductDialog) {
@@ -263,30 +269,45 @@ fun ProductListCardItem(
     onDelete: () -> Unit
 ) {
     val strings = LocalAppStrings.current
+    val isDark = isAppDarkTheme()
+    val goldColor = adaptiveGoldColor()
     var showConfirmDelete by remember { mutableStateOf(false) }
+    val cardShape = RoundedCornerShape(16.dp)
 
     Card(
         modifier = Modifier
             .fillMaxWidth()
+            .shadow(
+                elevation = if (isDark) 2.dp else 3.dp,
+                shape = cardShape,
+                spotColor = GoldAntique.copy(alpha = 0.25f)
+            )
+            .clip(cardShape)
             .clickable { onEdit() },
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        shape = cardShape,
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        border = heritageCardBorder()
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .background(brush = heritageCardContainerBrush())
+                .tactile3DInnerBevel(cornerRadius = 16.dp, isDark = isDark)
                 .padding(12.dp)
         ) {
-            // Wide Horizontal Image Banner matching card width
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(96.dp)
                     .clip(RoundedCornerShape(10.dp))
+                    .border(
+                        width = 0.8.dp,
+                        color = adaptiveCardBorderColor().copy(alpha = 0.7f),
+                        shape = RoundedCornerShape(10.dp)
+                    )
                     .background(
                         if (product.imageUri.isNotBlank()) Color.Black
-                        else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f)
+                        else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
                     )
                     .clickable(onClick = onImageClick),
                 contentAlignment = Alignment.Center
@@ -306,13 +327,14 @@ fun ProductListCardItem(
                             .align(Alignment.TopEnd)
                             .padding(6.dp)
                             .clip(RoundedCornerShape(8.dp))
-                            .background(Color.Black.copy(alpha = 0.55f))
+                            .background(Color.Black.copy(alpha = 0.6f))
+                            .border(0.6.dp, GoldChampagne.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
                             .padding(5.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.ZoomIn,
                             contentDescription = "Zoom Image",
-                            tint = Color.White,
+                            tint = GoldChampagne,
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -320,7 +342,7 @@ fun ProductListCardItem(
                     Icon(
                         imageVector = Icons.Default.Category,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = goldColor,
                         modifier = Modifier.size(40.dp)
                     )
                 }
@@ -342,6 +364,7 @@ fun ProductListCardItem(
                         text = product.productName,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
+                        color = if (isDark) GoldBright else MaterialTheme.colorScheme.onSurface,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -378,7 +401,7 @@ fun ProductListCardItem(
                         Icon(
                             imageVector = Icons.Default.Edit,
                             contentDescription = strings.editSilverProduct,
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = goldColor,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -390,7 +413,7 @@ fun ProductListCardItem(
                         Icon(
                             imageVector = Icons.Default.Delete,
                             contentDescription = strings.deleteProductTitle,
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = goldColor.copy(alpha = 0.85f),
                             modifier = Modifier.size(20.dp)
                         )
                     }

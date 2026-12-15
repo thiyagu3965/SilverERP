@@ -126,6 +126,7 @@ fun TransactionDialog(
                 .fillMaxHeight(0.88f),
             shape = RoundedCornerShape(20.dp),
             color = MaterialTheme.colorScheme.surface,
+            border = heritageCardBorder(),
             tonalElevation = 8.dp
         ) {
             Column(

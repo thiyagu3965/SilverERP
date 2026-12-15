@@ -71,6 +71,7 @@ fun ProductDialog(
                 .fillMaxHeight(0.85f),
             shape = RoundedCornerShape(20.dp),
             color = MaterialTheme.colorScheme.surface,
+            border = heritageCardBorder(),
             tonalElevation = 6.dp
         ) {
             Column(

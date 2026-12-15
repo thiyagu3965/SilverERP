@@ -1,7 +1,9 @@
 package com.example.ui.screens.login
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -21,11 +23,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.ui.components.HeritageCrimsonButton
+import com.example.ui.components.HeritageMandalaBackdrop
 import com.example.ui.localization.LocalAppStrings
-import com.example.ui.theme.SilverPrimary
-import com.example.ui.theme.SilverSecondary
+import com.example.ui.theme.GoldAntique
+import com.example.ui.theme.GoldChampagne
+import com.example.ui.theme.HeritageEspresso
+import com.example.ui.theme.HeritageObsidian
 
 @Composable
 fun LoginScreen(
@@ -43,18 +48,27 @@ fun LoginScreen(
             .fillMaxSize()
             .background(
                 brush = Brush.verticalGradient(
-                    colors = listOf(SilverPrimary, Color(0xFF0F172A))
+                    colors = listOf(HeritageEspresso, HeritageObsidian, Color(0xFF050100))
                 )
             ),
         contentAlignment = Alignment.Center
     ) {
+        HeritageMandalaBackdrop(
+            modifier = Modifier.fillMaxSize(),
+            lineColor = GoldChampagne
+        )
+
         Card(
             modifier = Modifier
                 .fillMaxWidth(0.9f)
                 .padding(16.dp),
             shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 12.dp)
+            border = BorderStroke(
+                width = 1.5.dp,
+                brush = Brush.linearGradient(listOf(GoldChampagne, GoldAntique, GoldChampagne))
+            ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 14.dp)
         ) {
             Column(
                 modifier = Modifier
@@ -62,14 +76,18 @@ fun LoginScreen(
                     .padding(28.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Logo Icon
                 Image(
                     painter = painterResource(id = R.drawable.kky_app_logo),
                     contentDescription = strings.appTitle,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
-                        .size(76.dp)
+                        .size(80.dp)
                         .clip(RoundedCornerShape(18.dp))
+                        .border(
+                            width = 1.5.dp,
+                            brush = Brush.linearGradient(listOf(GoldChampagne, GoldAntique)),
+                            shape = RoundedCornerShape(18.dp)
+                        )
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -136,7 +154,8 @@ fun LoginScreen(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                Button(
+                HeritageCrimsonButton(
+                    text = strings.signInButton,
                     onClick = {
                         if (email.isNotBlank() && password.isNotBlank()) {
                             onLoginSuccess(email, password)
@@ -147,18 +166,8 @@ fun LoginScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = SilverSecondary,
-                        contentColor = Color.White
-                    )
-                ) {
-                    Text(
-                        text = strings.signInButton,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+                    cornerRadius = 12.dp
+                )
             }
         }
     }

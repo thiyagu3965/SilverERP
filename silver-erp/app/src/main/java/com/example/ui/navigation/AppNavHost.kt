@@ -1,12 +1,11 @@
 package com.example.ui.navigation
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Dashboard
-import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Store
 import androidx.compose.material3.*
@@ -37,6 +36,11 @@ import com.example.ui.screens.settings.SettingsScreen
 import com.example.ui.screens.shops.ShopDetailScreen
 import com.example.ui.screens.shops.ShopsScreen
 import com.example.ui.screens.transactions.TransactionsScreen
+import com.example.ui.theme.GoldAntique
+import com.example.ui.theme.IvoryBottomBar
+import com.example.ui.theme.ObsidianBottomBar
+import com.example.ui.theme.adaptiveCardBorderColor
+import com.example.ui.theme.adaptiveGoldColor
 import com.example.ui.viewmodel.AuthViewModel
 import com.example.ui.viewmodel.SilverViewModel
 
@@ -79,7 +83,7 @@ fun MainAppStructure(
             BottomNavItem(Screen.Dashboard.route, strings.navDashboard, Icons.Default.Dashboard),
             BottomNavItem(Screen.Shops.route, strings.navShops, Icons.Default.Store),
             BottomNavItem(Screen.Products.route, strings.navProducts, Icons.Default.Category),
-            BottomNavItem(Screen.Transactions.route, strings.navLedger, Icons.Default.ReceiptLong),
+            BottomNavItem(Screen.Transactions.route, strings.navLedger, Icons.AutoMirrored.Filled.ReceiptLong),
             BottomNavItem(Screen.Reports.route, strings.navReports, Icons.Default.Assessment),
             BottomNavItem(Screen.Settings.route, strings.navSettings, Icons.Default.Settings)
         )
@@ -87,65 +91,92 @@ fun MainAppStructure(
 
     val showBottomBar = isLoggedIn && currentRoute != Screen.Login.route
     val showTopBar = showBottomBar && currentRoute != Screen.Products.route
+    val activeGoldColor = adaptiveGoldColor()
+    val borderColor = adaptiveCardBorderColor()
 
     CompositionLocalProvider(
         LocalAppStrings provides strings,
         LocalAppLanguage provides currentLanguage
     ) {
     Scaffold(
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             if (showTopBar) {
-                TopAppBar(
-                    title = {
-                        Column {
-                            Text(
-                                text = strings.appTitle,
-                                fontWeight = FontWeight.ExtraBold,
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                            Text(
-                                text = strings.appSubtitle,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface
+                Column {
+                    TopAppBar(
+                        title = {
+                            Column {
+                                Text(
+                                    text = strings.appTitle,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = if (isDarkTheme) activeGoldColor else MaterialTheme.colorScheme.onBackground
+                                )
+                                Text(
+                                    text = strings.appSubtitle,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = if (isDarkTheme) ObsidianBottomBar else MaterialTheme.colorScheme.background
+                        )
                     )
-                )
+                    HorizontalDivider(
+                        thickness = 0.8.dp,
+                        color = borderColor.copy(alpha = 0.65f)
+                    )
+                }
             }
         },
         bottomBar = {
             if (showBottomBar) {
-                NavigationBar(
-                    windowInsets = WindowInsets.navigationBars
-                ) {
-                    bottomNavItems.forEach { item ->
-                        val selected = currentRoute == item.route
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = {
-                                navController.navigate(item.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
+                Column {
+                    HorizontalDivider(
+                        thickness = 1.dp,
+                        color = borderColor.copy(alpha = 0.85f)
+                    )
+                    NavigationBar(
+                        containerColor = if (isDarkTheme) ObsidianBottomBar else IvoryBottomBar,
+                        tonalElevation = 0.dp,
+                        windowInsets = WindowInsets.navigationBars
+                    ) {
+                        bottomNavItems.forEach { item ->
+                            val selected = currentRoute == item.route
+                            NavigationBarItem(
+                                selected = selected,
+                                onClick = {
+                                    navController.navigate(item.route) {
+                                        popUpTo(navController.graph.findStartDestination().id) {
+                                            saveState = true
+                                        }
+                                        launchSingleTop = true
+                                        restoreState = true
                                     }
-                                    launchSingleTop = true
-                                    restoreState = true
+                                },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = activeGoldColor,
+                                    selectedTextColor = activeGoldColor,
+                                    indicatorColor = GoldAntique.copy(alpha = if (isDarkTheme) 0.18f else 0.22f),
+                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                ),
+                                icon = { Icon(imageVector = item.icon, contentDescription = item.title) },
+                                label = {
+                                    Text(
+                                        text = item.title,
+                                        fontSize = 9.5.sp,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                        letterSpacing = (-0.2).sp,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
-                            },
-                            icon = { Icon(imageVector = item.icon, contentDescription = item.title) },
-                            label = {
-                                Text(
-                                    text = item.title,
-                                    fontSize = 9.5.sp,
-                                    letterSpacing = (-0.2).sp,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        )
+                            )
+                        }
                     }
                 }
             }

@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -33,10 +34,18 @@ import com.example.data.model.StatementCalculator
 import com.example.data.model.StatementRow
 import com.example.data.model.Transaction
 import com.example.data.model.TransactionType
+import com.example.ui.components.HeritageCrimsonButton
+import com.example.ui.components.heritageCardBorder
+import com.example.ui.components.heritageCardContainerBrush
 import com.example.ui.localization.LocalAppStrings
+import com.example.ui.theme.GoldChampagne
+import com.example.ui.theme.adaptiveCardBorderColor
+import com.example.ui.theme.adaptiveCrimsonColor
 import com.example.ui.theme.adaptiveDeliveryColor
+import com.example.ui.theme.adaptiveGoldColor
 import com.example.ui.theme.adaptiveHoldColor
 import com.example.ui.theme.adaptiveReturnColor
+import com.example.ui.theme.isAppDarkTheme
 import com.example.util.ReportPdfGenerator
 import kotlinx.coroutines.launch
 
@@ -49,6 +58,7 @@ fun ReportsScreen(
 ) {
     val context = LocalContext.current
     val strings = LocalAppStrings.current
+    val isDark = isAppDarkTheme()
     val coroutineScope = rememberCoroutineScope()
     var selectedShopId by remember { mutableStateOf<Long?>(null) }
     var expandedShopDropdown by remember { mutableStateOf(false) }
@@ -69,7 +79,6 @@ fun ReportsScreen(
         StatementCalculator.buildStatementRows(filteredTransactions)
     }
 
-    // Calculations
     var deliverySum = 0.0
     var returnSum = 0.0
     filteredTransactions.forEach { tx ->
@@ -161,6 +170,8 @@ fun ReportsScreen(
     val deliveryColor = adaptiveDeliveryColor()
     val returnColor = adaptiveReturnColor()
     val holdColor = adaptiveHoldColor()
+    val goldColor = adaptiveGoldColor()
+    val crimsonColor = adaptiveCrimsonColor()
     val subtleTextColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     Column(
@@ -177,46 +188,31 @@ fun ReportsScreen(
                 Icon(
                     imageVector = Icons.Default.Assessment,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = goldColor,
                     modifier = Modifier.size(26.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = strings.reportsTitle,
                     style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    color = if (isDark) GoldChampagne else MaterialTheme.colorScheme.onBackground
                 )
             }
 
-            Button(
+            HeritageCrimsonButton(
+                text = if (isExporting) strings.generatingReport else strings.shareReport,
+                icon = Icons.Default.Share,
                 onClick = { showShareSheet = true },
                 enabled = !isExporting,
-                shape = RoundedCornerShape(10.dp),
+                isLoading = isExporting,
+                cornerRadius = 10.dp,
                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
-            ) {
-                if (isExporting) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimary
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(strings.generatingReport, fontSize = 12.sp)
-                } else {
-                    Icon(
-                        imageVector = Icons.Default.Share,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(strings.shareReport)
-                }
-            }
+            )
         }
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Shop Dropdown Filter
         ExposedDropdownMenuBox(
             expanded = expandedShopDropdown,
             onExpandedChange = { expandedShopDropdown = !expandedShopDropdown }
@@ -230,7 +226,13 @@ fun ReportsScreen(
                 modifier = Modifier
                     .menuAnchor(MenuAnchorType.PrimaryNotEditable)
                     .fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(12.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = goldColor,
+                    unfocusedBorderColor = adaptiveCardBorderColor(),
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface
+                )
             )
             ExposedDropdownMenu(
                 expanded = expandedShopDropdown,
@@ -257,17 +259,23 @@ fun ReportsScreen(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Summary Banner
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
+            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+            border = heritageCardBorder()
         ) {
-            Column(modifier = Modifier.padding(14.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(brush = heritageCardContainerBrush())
+                    .padding(14.dp)
+            ) {
                 Text(
                     text = strings.statementSummary(selectedShopName),
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    color = if (isDark) GoldChampagne else MaterialTheme.colorScheme.onSurface
                 )
 
                 Spacer(modifier = Modifier.height(10.dp))
@@ -322,11 +330,12 @@ fun ReportsScreen(
                 modifier = Modifier.fillMaxSize(),
                 shape = RoundedCornerShape(14.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = heritageCardBorder(),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
                 Column(modifier = Modifier.fillMaxSize()) {
                     StatementTableHeader()
-                    HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                    HorizontalDivider(thickness = 1.dp, color = adaptiveCardBorderColor())
 
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
@@ -340,7 +349,7 @@ fun ReportsScreen(
                             )
                             HorizontalDivider(
                                 thickness = 0.5.dp,
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                                color = adaptiveCardBorderColor().copy(alpha = 0.45f)
                             )
                         }
                     }
@@ -351,7 +360,8 @@ fun ReportsScreen(
 
     if (showShareSheet) {
         ModalBottomSheet(
-            onDismissRequest = { showShareSheet = false }
+            onDismissRequest = { showShareSheet = false },
+            containerColor = MaterialTheme.colorScheme.surface
         ) {
             Column(
                 modifier = Modifier
@@ -371,7 +381,7 @@ fun ReportsScreen(
                     icon = Icons.Default.Image,
                     title = strings.shareAsImage,
                     subtitle = strings.shareAsImageDesc,
-                    iconTint = deliveryColor,
+                    iconTint = goldColor,
                     onClick = {
                         showShareSheet = false
                         shareImageReport(context)
@@ -382,7 +392,7 @@ fun ReportsScreen(
                     icon = Icons.Default.PictureAsPdf,
                     title = strings.shareAsPdf,
                     subtitle = strings.shareAsPdfDesc,
-                    iconTint = Color(0xFFDC2626),
+                    iconTint = crimsonColor,
                     onClick = {
                         showShareSheet = false
                         sharePdfReport(context)
@@ -416,6 +426,7 @@ private fun ShareOptionItem(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
+            .border(0.8.dp, adaptiveCardBorderColor(), RoundedCornerShape(14.dp))
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
@@ -464,7 +475,7 @@ private fun StatementTableHeader() {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.75f))
             .padding(horizontal = 8.dp, vertical = 9.dp),
         horizontalArrangement = Arrangement.spacedBy(5.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -540,7 +551,7 @@ private fun StatementTableRow(
     val strings = LocalAppStrings.current
     val tx = row.transaction
     val typeEnum = TransactionType.fromLabel(tx.type)
-    val typeColor = if (typeEnum.isDeliveryType) adaptiveDeliveryColor() else adaptiveReturnColor()
+    val typeColor = if (typeEnum.isDeliveryType) adaptiveCrimsonColor() else adaptiveReturnColor()
     val balanceColor = if (row.runningBalance < 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
     val cellColor = MaterialTheme.colorScheme.onSurface
 
@@ -548,7 +559,7 @@ private fun StatementTableRow(
         modifier = Modifier
             .fillMaxWidth()
             .background(
-                if (isAlternate) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f)
+                if (isAlternate) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f)
                 else Color.Transparent
             )
             .padding(horizontal = 8.dp, vertical = 8.dp)

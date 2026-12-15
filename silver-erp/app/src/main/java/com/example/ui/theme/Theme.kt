@@ -26,43 +26,49 @@ enum class AppThemeMode(val code: String) {
 }
 
 private val DarkColorScheme = darkColorScheme(
-    primary = Color(0xFF60A5FA),
-    onPrimary = Color(0xFF0F172A),
-    primaryContainer = Color(0xFF1E3A5F),
-    onPrimaryContainer = Color(0xFFE0F2FE),
-    secondary = SilverSecondary,
-    onSecondary = Color.White,
-    tertiary = Color(0xFF38BDF8),
-    onTertiary = Color(0xFF0F172A),
-    background = SilverDarkBackground,
-    onBackground = Color(0xFFF8FAFC),
-    surface = SilverDarkSurface,
-    onSurface = Color(0xFFF8FAFC),
-    surfaceVariant = SilverDarkSurfaceVariant,
-    onSurfaceVariant = Color(0xFFCBD5E1),
-    outline = Color(0xFF475569),
-    outlineVariant = Color(0xFF334155),
+    primary = GoldDarkPrimary,
+    onPrimary = Color(0xFF1A1408),
+    primaryContainer = Color(0xFF382B14),
+    onPrimaryContainer = CreamText,
+    secondary = CrimsonDarkAccent,
+    onSecondary = CreamText,
+    secondaryContainer = Color(0xFF47111C),
+    onSecondaryContainer = Color(0xFFFFD9DF),
+    tertiary = SaffronDarkGlow,
+    onTertiary = CreamText,
+    background = ObsidianBackground,
+    onBackground = CreamText,
+    surface = ObsidianSurface,
+    onSurface = CreamText,
+    surfaceVariant = ObsidianSurfaceVariant,
+    onSurfaceVariant = SandTaupeText,
+    outline = GoldDarkPrimary,
+    outlineVariant = Color(0xFF45361B),
     error = Color(0xFFF87171),
-    onError = Color(0xFF450A0A)
+    onError = Color(0xFF450A0A),
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = SilverPrimary,
+    primary = CrimsonLightAccent,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFE2E8F0),
-    onPrimaryContainer = Color(0xFF0F172A),
-    secondary = SilverSecondary,
-    onSecondary = Color.White,
-    tertiary = SilverTertiary,
-    onTertiary = Color.White,
-    background = SilverBackground,
-    onBackground = Color(0xFF0F172A),
-    surface = SilverSurface,
-    onSurface = Color(0xFF0F172A),
-    surfaceVariant = Color(0xFFF1F5F9),
-    onSurfaceVariant = Color(0xFF475569),
-    outline = Color(0xFF94A3B8),
-    outlineVariant = Color(0xFFE2E8F0)
+    primaryContainer = Color(0xFFF6E7BE),
+    onPrimaryContainer = EspressoText,
+    secondary = GoldLightPrimary,
+    onSecondary = EspressoText,
+    secondaryContainer = Color(0xFFFBE9ED),
+    onSecondaryContainer = CrimsonDarkAccent,
+    tertiary = SaffronLightHighlight,
+    onTertiary = EspressoText,
+    background = IvoryBackground,
+    onBackground = EspressoText,
+    surface = IvorySurface,
+    onSurface = EspressoText,
+    surfaceVariant = IvorySurfaceVariant,
+    onSurfaceVariant = WarmTaupeText,
+    outline = GoldLightPrimary,
+    outlineVariant = GoldHairlineLight,
+    error = Color(0xFFB91C1C),
+    onError = Color.White,
 )
 
 @Composable
@@ -71,28 +77,40 @@ fun isAppDarkTheme(): Boolean = MaterialTheme.colorScheme.background.luminance()
 
 @Composable
 @ReadOnlyComposable
-fun adaptiveDeliveryColor(): Color = if (isAppDarkTheme()) DeliveryBlueDark else DeliveryBlue
+fun adaptiveDeliveryColor(): Color = if (isAppDarkTheme()) DeliveryCopperDark else DeliveryCopper
 
 @Composable
 @ReadOnlyComposable
-fun adaptiveReturnColor(): Color = if (isAppDarkTheme()) ReturnGreenDark else ReturnGreen
+fun adaptiveReturnColor(): Color = if (isAppDarkTheme()) ReturnGreenDark else EmeraldLightAccent
 
 @Composable
 @ReadOnlyComposable
-fun adaptiveHoldColor(): Color = if (isAppDarkTheme()) HoldAmberDark else HoldAmber
+fun adaptiveHoldColor(): Color = if (isAppDarkTheme()) GoldDarkPrimary else SaffronLightHighlight
 
 @Composable
 @ReadOnlyComposable
 fun adaptivePurpleColor(): Color = if (isAppDarkTheme()) SettlementPurpleDark else SettlementPurple
 
 @Composable
+@ReadOnlyComposable
+fun adaptiveGoldColor(): Color = if (isAppDarkTheme()) GoldDarkPrimary else GoldLightPrimary
+
+@Composable
+@ReadOnlyComposable
+fun adaptiveCrimsonColor(): Color = if (isAppDarkTheme()) CrimsonDarkTheme else CrimsonLightAccent
+
+@Composable
+@ReadOnlyComposable
+fun adaptiveCardBorderColor(): Color = if (isAppDarkTheme()) GoldDarkPrimary.copy(alpha = 0.55f) else GoldLightPrimary.copy(alpha = 0.65f)
+
+@Composable
 fun SilverErpTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = false, // Set to false for consistent ERP branding
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+        (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) -> {
             val context = LocalContext.current
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }

@@ -1,6 +1,7 @@
 package com.example.ui.screens.settings
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -22,16 +23,24 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.remote.SyncStatus
+import com.example.ui.components.HeritageCrimsonButton
+import com.example.ui.components.heritageCardBorder
+import com.example.ui.components.heritageCardContainerBrush
 import com.example.ui.localization.AppLanguage
 import com.example.ui.localization.LocalAppStrings
 import com.example.ui.theme.AppThemeMode
-import com.example.ui.theme.SilverPrimary
+import com.example.ui.theme.GoldAntique
+import com.example.ui.theme.GoldChampagne
+import com.example.ui.theme.HeritageCharcoal
+import com.example.ui.theme.HeritageCharcoalDeep
+import com.example.ui.theme.adaptiveGoldColor
 import com.example.ui.theme.adaptiveReturnColor
 import com.example.ui.viewmodel.User
 
@@ -52,6 +61,7 @@ fun SettingsScreen(
 ) {
     val strings = LocalAppStrings.current
     val returnColor = adaptiveReturnColor()
+    val goldColor = adaptiveGoldColor()
     val subtleTextColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     Column(
@@ -65,26 +75,30 @@ fun SettingsScreen(
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+            border = heritageCardBorder()
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .background(brush = heritageCardContainerBrush())
                     .padding(20.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier = Modifier
-                        .size(54.dp)
+                        .size(56.dp)
                         .clip(CircleShape)
-                        .background(SilverPrimary),
+                        .background(
+                            brush = Brush.verticalGradient(listOf(HeritageCharcoal, HeritageCharcoalDeep))
+                        )
+                        .border(1.5.dp, Brush.linearGradient(listOf(GoldChampagne, GoldAntique)), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.Person,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = GoldChampagne,
                         modifier = Modifier.size(30.dp)
                     )
                 }
@@ -122,12 +136,13 @@ fun SettingsScreen(
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+            border = heritageCardBorder()
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .background(brush = heritageCardContainerBrush())
                     .padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -144,7 +159,7 @@ fun SettingsScreen(
                         Icon(
                             imageVector = if (isDarkTheme) Icons.Default.DarkMode else Icons.Default.LightMode,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
+                            tint = goldColor
                         )
                         Column {
                             Text(
@@ -200,12 +215,13 @@ fun SettingsScreen(
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+            border = heritageCardBorder()
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .background(brush = heritageCardContainerBrush())
                     .padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -216,7 +232,7 @@ fun SettingsScreen(
                     Icon(
                         imageVector = Icons.Default.Language,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
+                        tint = goldColor
                     )
                     Column {
                         Text(
@@ -252,15 +268,13 @@ fun SettingsScreen(
                     }
                 }
 
-                Button(
+                HeritageCrimsonButton(
+                    text = strings.toggleLanguageButton,
+                    icon = Icons.Default.Translate,
                     onClick = onToggleLanguage,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp)
-                ) {
-                    Icon(imageVector = Icons.Default.Translate, contentDescription = null)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = strings.toggleLanguageButton)
-                }
+                    cornerRadius = 10.dp
+                )
             }
         }
 
@@ -268,12 +282,13 @@ fun SettingsScreen(
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+            border = heritageCardBorder()
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .background(brush = heritageCardContainerBrush())
                     .padding(18.dp)
             ) {
                 Row(
@@ -295,7 +310,7 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.height(10.dp))
 
                 Surface(
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
                     shape = RoundedCornerShape(10.dp)
                 ) {
                     Column(
@@ -315,7 +330,7 @@ fun SettingsScreen(
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.primary
+                            color = goldColor
                         )
                         Text(
                             text = "Storage Bucket: kkysilversalem.firebasestorage.app",
@@ -350,20 +365,20 @@ fun SettingsScreen(
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
-            )
+            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+            border = heritageCardBorder()
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .background(brush = heritageCardContainerBrush())
                     .padding(18.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Default.Calculate,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
+                        tint = goldColor
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
@@ -376,14 +391,14 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Surface(
-                    color = MaterialTheme.colorScheme.surface,
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
                     shape = RoundedCornerShape(10.dp)
                 ) {
                     Text(
                         text = strings.formulaCardEquation,
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = goldColor,
                         modifier = Modifier.padding(12.dp)
                     )
                 }
@@ -402,21 +417,27 @@ fun SettingsScreen(
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+            border = heritageCardBorder()
         ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(brush = heritageCardContainerBrush())
+            ) {
                 ListItem(
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     headlineContent = { Text(strings.systemVersionTitle) },
                     supportingContent = { Text("KKY v1.0.0 (Kotlin + Room + Compose)") },
                     leadingContent = {
-                        Icon(imageVector = Icons.Default.Info, contentDescription = null)
+                        Icon(imageVector = Icons.Default.Info, contentDescription = null, tint = goldColor)
                     }
                 )
 
                 HorizontalDivider()
 
                 ListItem(
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     headlineContent = { Text(strings.signOutTitle, color = MaterialTheme.colorScheme.error) },
                     leadingContent = {
                         Icon(
