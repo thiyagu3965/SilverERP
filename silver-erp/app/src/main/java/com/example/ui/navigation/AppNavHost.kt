@@ -51,6 +51,7 @@ data class BottomNavItem(
 fun MainAppStructure(
     silverViewModel: SilverViewModel,
     authViewModel: AuthViewModel,
+    isDarkTheme: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val navController = rememberNavController()
@@ -67,6 +68,7 @@ fun MainAppStructure(
     val syncStatus by silverViewModel.syncStatus.collectAsState()
     val isRefreshing by silverViewModel.isRefreshing.collectAsState()
     val currentLanguage by silverViewModel.language.collectAsState()
+    val currentThemeMode by silverViewModel.themeMode.collectAsState()
 
     val strings = remember(currentLanguage) {
         if (currentLanguage == AppLanguage.TAMIL) TamilStrings else EnglishStrings
@@ -84,6 +86,7 @@ fun MainAppStructure(
     }
 
     val showBottomBar = isLoggedIn && currentRoute != Screen.Login.route
+    val showTopBar = showBottomBar && currentRoute != Screen.Products.route
 
     CompositionLocalProvider(
         LocalAppStrings provides strings,
@@ -91,7 +94,7 @@ fun MainAppStructure(
     ) {
     Scaffold(
         topBar = {
-            if (showBottomBar) {
+            if (showTopBar) {
                 TopAppBar(
                     title = {
                         Column {
@@ -135,7 +138,8 @@ fun MainAppStructure(
                             label = {
                                 Text(
                                     text = item.title,
-                                    fontSize = 10.sp,
+                                    fontSize = 9.5.sp,
+                                    letterSpacing = (-0.2).sp,
                                     maxLines = 1,
                                     softWrap = false,
                                     overflow = TextOverflow.Ellipsis
@@ -262,8 +266,12 @@ fun MainAppStructure(
                     currentUser = currentUser,
                     syncStatus = syncStatus,
                     currentLanguage = currentLanguage,
+                    currentThemeMode = currentThemeMode,
+                    isDarkTheme = isDarkTheme,
                     onToggleLanguage = { silverViewModel.toggleLanguage() },
                     onSelectLanguage = { silverViewModel.setLanguage(it) },
+                    onToggleDarkMode = { silverViewModel.toggleDarkMode(isDarkTheme) },
+                    onSelectThemeMode = { silverViewModel.setThemeMode(it) },
                     onSyncToSupabase = { silverViewModel.syncToFirebase() },
                     onLogout = {
                         authViewModel.logout()

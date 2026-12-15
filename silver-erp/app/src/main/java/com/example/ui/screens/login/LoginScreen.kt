@@ -1,14 +1,13 @@
 package com.example.ui.screens.login
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -16,11 +15,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.ui.localization.LocalAppStrings
 import com.example.ui.theme.SilverPrimary
 import com.example.ui.theme.SilverSecondary
@@ -61,20 +63,14 @@ fun LoginScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 // Logo Icon
-                Box(
+                Image(
+                    painter = painterResource(id = R.drawable.kky_app_logo),
+                    contentDescription = strings.appTitle,
+                    contentScale = ContentScale.Crop,
                     modifier = Modifier
-                        .size(64.dp)
-                        .clip(CircleShape)
-                        .background(SilverSecondary.copy(alpha = 0.12f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Shield,
-                        contentDescription = null,
-                        tint = SilverSecondary,
-                        modifier = Modifier.size(36.dp)
-                    )
-                }
+                        .size(76.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                )
 
                 Spacer(modifier = Modifier.height(16.dp))
 
@@ -88,7 +84,7 @@ fun LoginScreen(
                 Text(
                     text = strings.loginSubtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.Gray
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
                 Spacer(modifier = Modifier.height(24.dp))
@@ -152,7 +148,10 @@ fun LoginScreen(
                         .fillMaxWidth()
                         .height(52.dp),
                     shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = SilverSecondary)
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = SilverSecondary,
+                        contentColor = Color.White
+                    )
                 ) {
                     Text(
                         text = strings.signInButton,

@@ -2,6 +2,7 @@ package com.example.ui.localization
 
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.example.data.model.TransactionType
+import com.example.ui.theme.AppThemeMode
 
 enum class AppLanguage(val code: String, val nativeName: String) {
     ENGLISH("en", "English"),
@@ -97,6 +98,10 @@ data class AppStrings(
     val uploadImage: String,
     val changeImage: String,
     val saveProduct: String,
+    val exportPdf: String,
+    val productsPdfTitle: String,
+    val productsPdfShareTitle: String,
+    val productsCountLabel: (Int) -> String,
 
     // Transactions & Transaction Dialog & Card
     val searchTransactionsHint: String,
@@ -172,6 +177,12 @@ data class AppStrings(
     val languageTitle: String,
     val languageSubtitle: String,
     val toggleLanguageButton: String,
+    val themeTitle: String,
+    val darkModeTitle: String,
+    val themeModeSystem: String,
+    val themeModeLight: String,
+    val themeModeDark: String,
+    val themeCurrentSubtitle: (AppThemeMode, Boolean) -> String,
     val firebaseTitle: String,
     val syncNowButton: String,
     val syncingNowButton: String,
@@ -194,6 +205,8 @@ data class AppStrings(
     val proofImageDefaultTitle: String,
     val proofImagesTitle: (String, String) -> String,
     val slidePhotoOf: (Int, Int) -> String,
+    val zoomHint: String,
+    val resetZoom: String,
     val cancel: String,
     val delete: String,
     val ok: String,
@@ -208,7 +221,7 @@ data class AppStrings(
 val EnglishStrings = AppStrings(
     isTamil = false,
 
-    appTitle = "SILVER ERP",
+    appTitle = "KKY",
     appSubtitle = "Wholesale & Retail System",
     navDashboard = "Dashboard",
     navShops = "Shops",
@@ -217,7 +230,7 @@ val EnglishStrings = AppStrings(
     navReports = "Reports",
     navSettings = "Settings",
 
-    wholesaleTag = "Silver ERP Wholesale",
+    wholesaleTag = "KKY Wholesale",
     businessDashboard = "Business Dashboard",
     newEntry = "New Entry",
     totalDelivery = "Total Delivery",
@@ -284,6 +297,10 @@ val EnglishStrings = AppStrings(
     uploadImage = "Upload Image",
     changeImage = "Change Image",
     saveProduct = "Save Product",
+    exportPdf = "Export PDF",
+    productsPdfTitle = "Silver Products Catalog",
+    productsPdfShareTitle = "Share Products PDF",
+    productsCountLabel = { count -> "$count Products" },
 
     searchTransactionsHint = "Search shop name, type, remarks...",
     allTypes = "All Types",
@@ -341,7 +358,7 @@ val EnglishStrings = AppStrings(
     pdfPageOf = { page, total -> "Page $page of $total" },
     pdfShareTitle = "Share Statement PDF",
     imageShareTitle = "Share Statement Image",
-    textShareTitle = "Share Silver ERP Statement",
+    textShareTitle = "Share KKY Statement",
     pdfFailedMessage = { msg -> "Failed to export report: $msg" },
     shareReport = "Share",
     shareOptionsTitle = "Share Report",
@@ -356,6 +373,18 @@ val EnglishStrings = AppStrings(
     languageTitle = "App Language",
     languageSubtitle = "Current: English",
     toggleLanguageButton = "Switch to தமிழ் (Tamil)",
+    themeTitle = "Appearance & Theme",
+    darkModeTitle = "Dark Mode",
+    themeModeSystem = "System",
+    themeModeLight = "Light",
+    themeModeDark = "Dark",
+    themeCurrentSubtitle = { mode, isDark ->
+        when (mode) {
+            AppThemeMode.SYSTEM -> "System default (${if (isDark) "Dark" else "Light"})"
+            AppThemeMode.DARK -> "Always Dark"
+            AppThemeMode.LIGHT -> "Always Light"
+        }
+    },
     firebaseTitle = "Firebase Firestore Real-Time DB",
     syncNowButton = "Sync Local Data to Firebase Now",
     syncingNowButton = "Syncing to Firebase...",
@@ -377,6 +406,8 @@ val EnglishStrings = AppStrings(
     proofImageDefaultTitle = "Proof Image",
     proofImagesTitle = { shop, date -> "Proof Images - $shop ($date)" },
     slidePhotoOf = { cur, total -> "Photo $cur of $total (Slide view)" },
+    zoomHint = "Pinch or double-tap to zoom",
+    resetZoom = "Reset",
     cancel = "Cancel",
     delete = "Delete",
     ok = "OK",
@@ -402,7 +433,7 @@ val TamilStrings = AppStrings(
     pureSilverIssued = "வழங்கப்பட்ட சுத்த வெள்ளி",
     totalReturn = "மொத்த வரவு",
     kachaAndFine = "கச்சா & சுத்த வெள்ளி",
-    currentHold = "தற்போதைய இருப்பு",
+    currentHold = "தற்போதய கடை இருப்பு",
     deliveryMinusReturn = "கொடுத்தல் - வரவு",
     totalShops = "மொத்த கடைகள்",
     activePartners = "செயலில் உள்ள கடைகள்",
@@ -462,6 +493,10 @@ val TamilStrings = AppStrings(
     uploadImage = "படம் பதிவேற்று",
     changeImage = "படத்தை மாற்று",
     saveProduct = "சேமி",
+    exportPdf = "PDF ஏற்றுமதி",
+    productsPdfTitle = "வெள்ளி தயாரிப்புகள் பட்டியல்",
+    productsPdfShareTitle = "பொருட்கள் PDF பகிர்",
+    productsCountLabel = { count -> "$count பொருட்கள்" },
 
     searchTransactionsHint = "கடை பெயர், வகை, குறிப்புகள் மூலம் தேடுங்கள்...",
     allTypes = "அனைத்து வகைகள்",
@@ -508,8 +543,8 @@ val TamilStrings = AppStrings(
     colWeight = "எடை(g)",
     colTouch = "டச்",
     colPure = "Pure(g)",
-    colBalanceShort = "கடை இருப்பு",
-    colBalanceFull = "Balance(g)",
+    colBalanceShort = "தற்போதய கடை இருப்பு",
+    colBalanceFull = "தற்போதய கடை இருப்பு",
     colPhoto = "படம்",
     pdfShopPrefix = "கடை:",
     pdfDeliverySummary = "கொடுத்தல்",
@@ -534,12 +569,24 @@ val TamilStrings = AppStrings(
     languageTitle = "செயலி மொழி (Language)",
     languageSubtitle = "தற்போது: தமிழ் (Tamil)",
     toggleLanguageButton = "Switch to English",
+    themeTitle = "தோற்றம் & தீம் (Theme)",
+    darkModeTitle = "இருண்ட பயன்முறை (Dark Mode)",
+    themeModeSystem = "கணினி",
+    themeModeLight = "ஒளி",
+    themeModeDark = "இருள்",
+    themeCurrentSubtitle = { mode, isDark ->
+        when (mode) {
+            AppThemeMode.SYSTEM -> "கணினி இயல்பு (${if (isDark) "இருள்" else "ஒளி"})"
+            AppThemeMode.DARK -> "இருண்ட பயன்முறை"
+            AppThemeMode.LIGHT -> "ஒளி பயன்முறை"
+        }
+    },
     firebaseTitle = "Firebase Firestore நேரலை தரவு",
     syncNowButton = "தரவை Firebase-ல் ஒத்திசைக்கவும்",
     syncingNowButton = "Firebase-க்கு ஒத்திசைக்கிறது...",
     formulaCardTitle = "நிகர எடை கணக்கீட்டு சூத்திரம்",
     formulaCardEquation = "நிகர எடை = எடை × (டச் + டச் சரிசெய்தல்) / 100",
-    formulaCardHold = "தற்போதைய இருப்பு = மொத்த கொடுத்தல் - மொத்த வரவு",
+    formulaCardHold = "தற்போதய கடை இருப்பு = மொத்த கொடுத்தல் - மொத்த வரவு",
     systemVersionTitle = "செயலி பதிப்பு",
     signOutTitle = "வெளியேறு",
     logoutButton = "அமர்விலிருந்து வெளியேறு",
@@ -555,6 +602,8 @@ val TamilStrings = AppStrings(
     proofImageDefaultTitle = "ஆதாரப் படம்",
     proofImagesTitle = { shop, date -> "இணைப்பு படங்கள் - $shop ($date)" },
     slidePhotoOf = { cur, total -> "படம் $cur / $total" },
+    zoomHint = "பெரிதாக்க இருமுறை தட்டவும்",
+    resetZoom = "மீட்டமை",
     cancel = "ரத்து செய்",
     delete = "நீக்கு",
     ok = "சரி",

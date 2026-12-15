@@ -11,8 +11,10 @@ import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.CloudDone
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.*
@@ -22,13 +24,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.remote.SyncStatus
 import com.example.ui.localization.AppLanguage
 import com.example.ui.localization.LocalAppStrings
-import com.example.ui.theme.ReturnGreen
+import com.example.ui.theme.AppThemeMode
 import com.example.ui.theme.SilverPrimary
+import com.example.ui.theme.adaptiveReturnColor
 import com.example.ui.viewmodel.User
 
 @Composable
@@ -36,13 +40,19 @@ fun SettingsScreen(
     currentUser: User?,
     syncStatus: SyncStatus,
     currentLanguage: AppLanguage,
+    currentThemeMode: AppThemeMode,
+    isDarkTheme: Boolean,
     onToggleLanguage: () -> Unit,
     onSelectLanguage: (AppLanguage) -> Unit,
+    onToggleDarkMode: () -> Unit,
+    onSelectThemeMode: (AppThemeMode) -> Unit,
     onSyncToSupabase: () -> Unit,
     onLogout: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val strings = LocalAppStrings.current
+    val returnColor = adaptiveReturnColor()
+    val subtleTextColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     Column(
         modifier = modifier
@@ -90,7 +100,7 @@ fun SettingsScreen(
                     Text(
                         text = currentUser?.email ?: "admin@silvererp.com",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color.Gray
+                        color = subtleTextColor
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Surface(
@@ -100,7 +110,86 @@ fun SettingsScreen(
                         Text(
                             text = currentUser?.role ?: "Admin Owner",
                             style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        // Appearance & Dark Mode Card
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = if (isDarkTheme) Icons.Default.DarkMode else Icons.Default.LightMode,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Column {
+                            Text(
+                                text = strings.themeTitle,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = strings.themeCurrentSubtitle(currentThemeMode, isDarkTheme),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = subtleTextColor
+                            )
+                        }
+                    }
+
+                    Switch(
+                        checked = isDarkTheme,
+                        onCheckedChange = { onToggleDarkMode() }
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    AppThemeMode.entries.forEach { mode ->
+                        val selected = currentThemeMode == mode
+                        val label = when (mode) {
+                            AppThemeMode.SYSTEM -> strings.themeModeSystem
+                            AppThemeMode.LIGHT -> strings.themeModeLight
+                            AppThemeMode.DARK -> strings.themeModeDark
+                        }
+                        FilterChip(
+                            selected = selected,
+                            onClick = { onSelectThemeMode(mode) },
+                            label = {
+                                Text(
+                                    text = label,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
+                            modifier = Modifier.weight(1f)
                         )
                     }
                 }
@@ -138,7 +227,7 @@ fun SettingsScreen(
                         Text(
                             text = strings.languageSubtitle,
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.Gray
+                            color = subtleTextColor
                         )
                     }
                 }
@@ -194,7 +283,7 @@ fun SettingsScreen(
                     Icon(
                         imageVector = Icons.Default.CloudDone,
                         contentDescription = null,
-                        tint = ReturnGreen
+                        tint = returnColor
                     )
                     Text(
                         text = strings.firebaseTitle,
@@ -219,7 +308,7 @@ fun SettingsScreen(
                             text = "Project ID: kkysilversalem",
                             style = MaterialTheme.typography.bodySmall,
                             fontSize = 12.sp,
-                            color = Color.DarkGray
+                            color = subtleTextColor
                         )
                         Text(
                             text = "Collections: shops, products, transactions",
@@ -232,7 +321,7 @@ fun SettingsScreen(
                             text = "Storage Bucket: kkysilversalem.firebasestorage.app",
                             style = MaterialTheme.typography.bodySmall,
                             fontSize = 12.sp,
-                            color = Color.DarkGray
+                            color = subtleTextColor
                         )
                     }
                 }
@@ -243,7 +332,10 @@ fun SettingsScreen(
                     onClick = onSyncToSupabase,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = ReturnGreen)
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = returnColor,
+                        contentColor = if (isDarkTheme) Color(0xFF0F172A) else Color.White
+                    )
                 ) {
                     Icon(imageVector = Icons.Default.Cloud, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
@@ -301,7 +393,7 @@ fun SettingsScreen(
                 Text(
                     text = strings.formulaCardHold,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.DarkGray
+                    color = subtleTextColor
                 )
             }
         }
@@ -316,7 +408,7 @@ fun SettingsScreen(
             Column(modifier = Modifier.fillMaxWidth()) {
                 ListItem(
                     headlineContent = { Text(strings.systemVersionTitle) },
-                    supportingContent = { Text("Silver ERP v1.0.0 (Kotlin + Room + Compose)") },
+                    supportingContent = { Text("KKY v1.0.0 (Kotlin + Room + Compose)") },
                     leadingContent = {
                         Icon(imageVector = Icons.Default.Info, contentDescription = null)
                     }

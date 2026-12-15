@@ -326,7 +326,7 @@ fun TransactionDialog(
                         Text(
                             text = strings.formulaHint,
                             style = MaterialTheme.typography.labelSmall,
-                            color = Color.Gray
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -428,7 +428,7 @@ fun TransactionDialog(
                                     modifier = Modifier
                                         .size(60.dp)
                                         .clip(RoundedCornerShape(8.dp))
-                                        .border(1.dp, Color.LightGray, RoundedCornerShape(8.dp))
+                                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp))
                                 ) {
                                     AsyncImage(
                                         model = imageModel,

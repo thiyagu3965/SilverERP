@@ -18,7 +18,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.model.Product
@@ -28,9 +27,9 @@ import com.example.data.model.TransactionType
 import com.example.ui.components.ShopDialog
 import com.example.ui.components.TransactionCardItem
 import com.example.ui.localization.LocalAppStrings
-import com.example.ui.theme.DeliveryBlue
-import com.example.ui.theme.HoldAmber
-import com.example.ui.theme.ReturnGreen
+import com.example.ui.theme.adaptiveDeliveryColor
+import com.example.ui.theme.adaptiveHoldColor
+import com.example.ui.theme.adaptiveReturnColor
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -83,7 +82,7 @@ fun ShopsScreen(
                 ) {
                     Text(
                         text = if (searchQuery.isBlank()) strings.noShopsAdded else "${strings.noShopsMatching} '$searchQuery'",
-                        color = Color.Gray
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             } else {
@@ -173,6 +172,10 @@ fun ShopCardItem(
     onDelete: () -> Unit
 ) {
     val strings = LocalAppStrings.current
+    val deliveryColor = adaptiveDeliveryColor()
+    val returnColor = adaptiveReturnColor()
+    val holdColor = adaptiveHoldColor()
+    val subtleTextColor = MaterialTheme.colorScheme.onSurfaceVariant
     var showConfirmDelete by remember { mutableStateOf(false) }
 
     Card(
@@ -221,7 +224,7 @@ fun ShopCardItem(
                         Icon(
                             imageVector = Icons.Default.Delete,
                             contentDescription = strings.deleteShopTitle,
-                            tint = Color.Gray
+                            tint = subtleTextColor
                         )
                     }
                 }
@@ -230,21 +233,21 @@ fun ShopCardItem(
             Text(
                 text = "${strings.ownerPrefix} ${shop.ownerName}",
                 style = MaterialTheme.typography.bodySmall,
-                color = Color.DarkGray
+                color = subtleTextColor
             )
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = Icons.Default.Phone,
                     contentDescription = null,
-                    tint = Color.Gray,
+                    tint = subtleTextColor,
                     modifier = Modifier.size(14.dp)
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
                     text = shop.phone,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.Gray
+                    color = subtleTextColor
                 )
             }
 
@@ -252,7 +255,7 @@ fun ShopCardItem(
                 Text(
                     text = shop.address,
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color.Gray
+                    color = subtleTextColor
                 )
             }
 
@@ -264,18 +267,18 @@ fun ShopCardItem(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(strings.deliveryShort, style = MaterialTheme.typography.labelSmall, color = Color.Gray)
-                    Text("$delivery g", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = DeliveryBlue)
+                    Text(strings.deliveryShort, style = MaterialTheme.typography.labelSmall, color = subtleTextColor)
+                    Text("$delivery g", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = deliveryColor)
                 }
 
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(strings.returnShort, style = MaterialTheme.typography.labelSmall, color = Color.Gray)
-                    Text("$returnWeight g", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = ReturnGreen)
+                    Text(strings.returnShort, style = MaterialTheme.typography.labelSmall, color = subtleTextColor)
+                    Text("$returnWeight g", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = returnColor)
                 }
 
                 Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {
-                    Text(strings.currentHold, style = MaterialTheme.typography.labelSmall, color = Color.Gray)
-                    Text("$hold g", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold, color = HoldAmber)
+                    Text(strings.currentHold, style = MaterialTheme.typography.labelSmall, color = subtleTextColor)
+                    Text("$hold g", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold, color = holdColor)
                 }
             }
         }
@@ -419,19 +422,24 @@ fun ShopDetailScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceAround
                     ) {
+                        val deliveryColor = adaptiveDeliveryColor()
+                        val returnColor = adaptiveReturnColor()
+                        val holdColor = adaptiveHoldColor()
+                        val subtleTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(strings.totalDelivery, style = MaterialTheme.typography.labelMedium, color = Color.Gray)
-                            Text("$roundedDel g", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = DeliveryBlue)
+                            Text(strings.totalDelivery, style = MaterialTheme.typography.labelMedium, color = subtleTextColor)
+                            Text("$roundedDel g", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = deliveryColor)
                         }
 
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(strings.totalReturn, style = MaterialTheme.typography.labelMedium, color = Color.Gray)
-                            Text("$roundedRet g", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = ReturnGreen)
+                            Text(strings.totalReturn, style = MaterialTheme.typography.labelMedium, color = subtleTextColor)
+                            Text("$roundedRet g", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = returnColor)
                         }
 
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(strings.currentHold, style = MaterialTheme.typography.labelMedium, color = Color.Gray)
-                            Text("$hold g", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = HoldAmber)
+                            Text(strings.currentHold, style = MaterialTheme.typography.labelMedium, color = subtleTextColor)
+                            Text("$hold g", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = holdColor)
                         }
                     }
                 }
@@ -449,7 +457,7 @@ fun ShopDetailScreen(
 
             if (shopTxs.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(strings.noTransactionsForShop, color = Color.Gray)
+                    Text(strings.noTransactionsForShop, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             } else {
                 LazyColumn(

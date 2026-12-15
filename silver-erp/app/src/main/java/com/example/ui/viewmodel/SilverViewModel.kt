@@ -14,6 +14,7 @@ import com.example.data.remote.FirebaseSyncManager
 import com.example.data.remote.SyncStatus
 import com.example.data.repository.SilverRepository
 import com.example.ui.localization.AppLanguage
+import com.example.ui.theme.AppThemeMode
 import com.example.util.ImageUtils
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -42,6 +43,20 @@ class SilverViewModel(application: Application) : AndroidViewModel(application) 
     fun toggleLanguage() {
         val next = if (_language.value == AppLanguage.TAMIL) AppLanguage.ENGLISH else AppLanguage.TAMIL
         setLanguage(next)
+    }
+
+    private val _themeMode = MutableStateFlow(
+        AppThemeMode.fromCode(prefs.getString("theme_mode", AppThemeMode.SYSTEM.code))
+    )
+    val themeMode: StateFlow<AppThemeMode> = _themeMode.asStateFlow()
+
+    fun setThemeMode(mode: AppThemeMode) {
+        _themeMode.value = mode
+        prefs.edit().putString("theme_mode", mode.code).apply()
+    }
+
+    fun toggleDarkMode(currentlyDark: Boolean) {
+        setThemeMode(if (currentlyDark) AppThemeMode.LIGHT else AppThemeMode.DARK)
     }
 
     private val db = AppDatabase.getDatabase(application)

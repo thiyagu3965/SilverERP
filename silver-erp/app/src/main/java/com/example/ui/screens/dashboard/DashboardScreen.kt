@@ -35,10 +35,11 @@ import com.example.data.model.TransactionType
 import com.example.ui.components.SummaryCardsSection
 import com.example.ui.components.TransactionCardItem
 import com.example.ui.components.TransactionDialog
-import com.example.ui.theme.DeliveryBlue
-import com.example.ui.theme.HoldAmber
-import com.example.ui.theme.ReturnGreen
 import com.example.ui.theme.SilverPrimary
+import com.example.ui.theme.SilverSecondary
+import com.example.ui.theme.adaptiveDeliveryColor
+import com.example.ui.theme.adaptiveHoldColor
+import com.example.ui.theme.adaptiveReturnColor
 
 import com.example.data.model.Product
 import com.example.ui.localization.LocalAppStrings
@@ -113,6 +114,11 @@ fun DashboardScreen(
         }
     }
 
+    val deliveryColor = adaptiveDeliveryColor()
+    val returnColor = adaptiveReturnColor()
+    val holdColor = adaptiveHoldColor()
+    val subtleTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+
     PullToRefreshBox(
         isRefreshing = isRefreshing,
         onRefresh = onRefresh,
@@ -121,25 +127,29 @@ fun DashboardScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 16.dp),
-            contentPadding = PaddingValues(top = 16.dp, bottom = 88.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+                .padding(horizontal = 14.dp),
+            contentPadding = PaddingValues(top = 12.dp, bottom = 84.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // Header
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(containerColor = SilverPrimary)
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(20.dp),
+                            .padding(16.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 10.dp)
+                        ) {
                             Text(
                                 text = strings.wholesaleTag,
                                 style = MaterialTheme.typography.labelMedium,
@@ -156,12 +166,25 @@ fun DashboardScreen(
 
                         Button(
                             onClick = { showAddTransactionDialog = true },
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
-                            shape = RoundedCornerShape(12.dp)
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = SilverSecondary,
+                                contentColor = Color.White
+                            ),
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
                         ) {
-                            Icon(imageVector = Icons.Default.Add, contentDescription = null)
+                            Icon(
+                                imageVector = Icons.Default.Add,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text(strings.newEntry)
+                            Text(
+                                text = strings.newEntry,
+                                maxLines = 1,
+                                softWrap = false,
+                                fontWeight = FontWeight.SemiBold
+                            )
                         }
                     }
                 }
@@ -206,7 +229,7 @@ fun DashboardScreen(
                         Text(
                             text = strings.noShopsDashboard,
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.Gray
+                            color = subtleTextColor
                         )
                     } else {
                         LazyRow(
@@ -216,11 +239,11 @@ fun DashboardScreen(
                                 val (del, ret, hold) = metrics
                                 Card(
                                     modifier = Modifier
-                                        .width(220.dp)
+                                        .width(210.dp)
                                         .clickable { onNavigateToShopDetail(shop.id) },
                                     shape = RoundedCornerShape(16.dp),
                                     colors = CardDefaults.cardColors(
-                                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
                                     )
                                 ) {
                                     Column(
@@ -237,7 +260,7 @@ fun DashboardScreen(
                                         Text(
                                             text = shop.ownerName,
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = Color.Gray
+                                            color = subtleTextColor
                                         )
 
                                         HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
@@ -246,25 +269,25 @@ fun DashboardScreen(
                                             modifier = Modifier.fillMaxWidth(),
                                             horizontalArrangement = Arrangement.SpaceBetween
                                         ) {
-                                            Text(strings.deliveryShort, style = MaterialTheme.typography.labelSmall, color = Color.Gray)
-                                            Text("$del g", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = DeliveryBlue)
+                                            Text(strings.deliveryShort, style = MaterialTheme.typography.labelSmall, color = subtleTextColor)
+                                            Text("$del g", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = deliveryColor)
                                         }
 
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
                                             horizontalArrangement = Arrangement.SpaceBetween
                                         ) {
-                                            Text(strings.returnShort, style = MaterialTheme.typography.labelSmall, color = Color.Gray)
-                                            Text("$ret g", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = ReturnGreen)
+                                            Text(strings.returnShort, style = MaterialTheme.typography.labelSmall, color = subtleTextColor)
+                                            Text("$ret g", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = returnColor)
                                         }
 
-                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Spacer(modifier = Modifier.height(6.dp))
 
                                         Box(
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .clip(RoundedCornerShape(8.dp))
-                                                .background(HoldAmber.copy(alpha = 0.15f))
+                                                .background(holdColor.copy(alpha = 0.16f))
                                                 .padding(vertical = 4.dp, horizontal = 8.dp),
                                             contentAlignment = Alignment.Center
                                         ) {
@@ -272,7 +295,7 @@ fun DashboardScreen(
                                                 text = "${strings.holdLabel}: $hold g",
                                                 style = MaterialTheme.typography.labelMedium,
                                                 fontWeight = FontWeight.Bold,
-                                                color = HoldAmber
+                                                color = holdColor
                                             )
                                         }
                                     }
@@ -319,7 +342,7 @@ fun DashboardScreen(
                                 .padding(24.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Text(strings.noTransactionsYet, style = MaterialTheme.typography.bodyMedium, color = Color.Gray)
+                            Text(strings.noTransactionsYet, style = MaterialTheme.typography.bodyMedium, color = subtleTextColor)
                             Spacer(modifier = Modifier.height(8.dp))
                             Button(onClick = { showAddTransactionDialog = true }) {
                                 Text(strings.addFirstTransaction)

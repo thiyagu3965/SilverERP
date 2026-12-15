@@ -24,8 +24,8 @@ import com.example.data.model.Transaction
 import com.example.data.model.TransactionType
 import com.example.util.ImageUtils
 import com.example.ui.localization.LocalAppStrings
-import com.example.ui.theme.DeliveryBlue
-import com.example.ui.theme.ReturnGreen
+import com.example.ui.theme.adaptiveDeliveryColor
+import com.example.ui.theme.adaptiveReturnColor
 
 @Composable
 fun TransactionCardItem(
@@ -40,10 +40,11 @@ fun TransactionCardItem(
 
     val typeEnum = TransactionType.fromLabel(tx.type)
     val badgeColor = when {
-        typeEnum.isDeliveryType -> DeliveryBlue
-        typeEnum.isReturnType -> ReturnGreen
+        typeEnum.isDeliveryType -> adaptiveDeliveryColor()
+        typeEnum.isReturnType -> adaptiveReturnColor()
         else -> MaterialTheme.colorScheme.secondary
     }
+    val subtleTextColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -79,7 +80,7 @@ fun TransactionCardItem(
                     Text(
                         text = tx.date,
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color.Gray
+                        color = subtleTextColor
                     )
                 }
 
@@ -114,7 +115,7 @@ fun TransactionCardItem(
                                 Icon(
                                     imageVector = Icons.Default.Delete,
                                     contentDescription = "Delete Ledger Entry",
-                                    tint = Color.Gray,
+                                    tint = subtleTextColor,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -140,7 +141,7 @@ fun TransactionCardItem(
                 Text(
                     text = "${strings.grossLabel}: ${tx.weight} g | ${strings.touchLabel}: ${tx.touch}%" + if (tx.touchAdjustment != 0.0) " (+${tx.touchAdjustment}%)" else "",
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.DarkGray
+                    color = subtleTextColor
                 )
             }
 
@@ -149,7 +150,7 @@ fun TransactionCardItem(
                 Text(
                     text = "${strings.notePrefix} ${tx.remarks}",
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.Gray
+                    color = subtleTextColor
                 )
             }
 
@@ -175,7 +176,7 @@ fun TransactionCardItem(
                                 modifier = Modifier
                                     .size(36.dp)
                                     .clip(RoundedCornerShape(6.dp))
-                                    .background(Color.LightGray)
+                                    .background(MaterialTheme.colorScheme.surfaceVariant)
                             ) {
                                 AsyncImage(
                                     model = ImageRequest.Builder(LocalContext.current)

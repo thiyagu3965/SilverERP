@@ -23,7 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.remote.SyncStatus
-import com.example.ui.theme.ReturnGreen
+import com.example.ui.theme.adaptiveReturnColor
 
 @Composable
 fun SupabaseSyncBar(
@@ -31,6 +31,9 @@ fun SupabaseSyncBar(
     onSyncNow: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val returnColor = adaptiveReturnColor()
+    val subtleTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -64,12 +67,12 @@ fun SupabaseSyncBar(
                             modifier = Modifier
                                 .size(8.dp)
                                 .clip(CircleShape)
-                                .background(ReturnGreen)
+                                .background(returnColor)
                         )
                         Icon(
                             imageVector = Icons.Default.CloudDone,
                             contentDescription = "Firebase Sync Active",
-                            tint = ReturnGreen,
+                            tint = returnColor,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -92,12 +95,12 @@ fun SupabaseSyncBar(
                             modifier = Modifier
                                 .size(8.dp)
                                 .clip(CircleShape)
-                                .background(ReturnGreen)
+                                .background(returnColor)
                         )
                         Icon(
                             imageVector = Icons.Default.Cloud,
                             contentDescription = "Firebase Live",
-                            tint = ReturnGreen,
+                            tint = returnColor,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -116,7 +119,7 @@ fun SupabaseSyncBar(
                             text = "(kkysilversalem)",
                             style = MaterialTheme.typography.labelSmall,
                             fontSize = 10.sp,
-                            color = Color.Gray
+                            color = subtleTextColor
                         )
                     }
 
@@ -131,7 +134,7 @@ fun SupabaseSyncBar(
                         text = subtitleText,
                         style = MaterialTheme.typography.bodySmall,
                         fontSize = 11.sp,
-                        color = if (syncStatus is SyncStatus.Error) MaterialTheme.colorScheme.error else Color.Gray,
+                        color = if (syncStatus is SyncStatus.Error) MaterialTheme.colorScheme.error else subtleTextColor,
                         maxLines = 1
                     )
                 }

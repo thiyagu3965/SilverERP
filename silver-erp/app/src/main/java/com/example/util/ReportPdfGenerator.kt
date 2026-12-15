@@ -20,6 +20,7 @@ import coil.request.ImageRequest
 import coil.request.SuccessResult
 import coil.size.Precision
 import coil.size.Scale
+import com.example.data.model.Product
 import com.example.data.model.StatementCalculator
 import com.example.data.model.StatementRow
 import com.example.data.model.TransactionType
@@ -42,23 +43,6 @@ object ReportPdfGenerator {
     private const val PAGE_HEIGHT = 842
     private const val MARGIN_X = 24f
 
-    // PDF column X coordinates within 24..571 (width = 547pt) including Photo column
-    private const val COL_DATE_X = MARGIN_X + 2f          // 26
-    private const val COL_TYPE_X = MARGIN_X + 58f         // 82
-    private const val COL_WEIGHT_RIGHT_X = MARGIN_X + 168f // 192
-    private const val COL_TOUCH_RIGHT_X = MARGIN_X + 232f  // 256
-    private const val COL_PURE_RIGHT_X = MARGIN_X + 284f   // 308
-    private const val COL_BAL_RIGHT_X = MARGIN_X + 348f    // 372
-    private const val COL_PHOTO_X = MARGIN_X + 360f        // 384..571 (187pt)
-
-    // Image-only statement columns (no Photo column) across full 547pt width
-    private const val IMG_COL_DATE_X = MARGIN_X + 2f          // 26
-    private const val IMG_COL_TYPE_X = MARGIN_X + 88f         // 112
-    private const val IMG_COL_WEIGHT_RIGHT_X = MARGIN_X + 241f // 265
-    private const val IMG_COL_TOUCH_RIGHT_X = MARGIN_X + 331f  // 355
-    private const val IMG_COL_PURE_RIGHT_X = MARGIN_X + 431f   // 455
-    private const val IMG_COL_BAL_RIGHT_X = PAGE_WIDTH - MARGIN_X - 2f // 569
-
     private const val MAX_THUMBS_PER_ROW = 3
     private const val THUMB_MAX_HEIGHT = 64f
     private const val THUMB_GAP = 5f
@@ -66,6 +50,23 @@ object ReportPdfGenerator {
     private const val ROW_HEIGHT_WITH_SHOP = 34f
     private const val ROW_HEIGHT_DEFAULT = 26f
     private const val PDF_IMAGE_MAX_DIM = 2048
+
+    internal data class TableColumnLayout(
+        val dateLeftX: Float,
+        val typeLeftX: Float,
+        val typeMaxWidth: Float,
+        val weightRightX: Float,
+        val weightWidth: Float,
+        val touchRightX: Float,
+        val touchWidth: Float,
+        val pureRightX: Float,
+        val pureWidth: Float,
+        val balanceRightX: Float,
+        val balanceWidth: Float,
+        val photoLeftX: Float,
+        val photoMaxWidth: Float,
+        val gap: Float
+    )
 
     suspend fun generateStatementPdf(
         context: Context,
@@ -82,6 +83,14 @@ object ReportPdfGenerator {
         try {
             val paints = createPaints()
             val showShopInRows = isAllShops
+            val layout = computeColumnLayout(
+                paints = paints,
+                rows = rows,
+                showShopName = showShopInRows,
+                strings = strings,
+                includePhotoColumn = true
+            )
+            val headerHeight = measureTableHeaderHeight(paints, layout, strings, includePhotoColumn = true)
             val rowHeights = computeRowHeights(rows, showShopInRows)
             val maxContentY = PAGE_HEIGHT - 40f
             val generatedOn = SimpleDateFormat("yyyy-MM-dd hh:mm a", Locale.getDefault()).format(Date())
@@ -89,8 +98,8 @@ object ReportPdfGenerator {
             val pages = paginateRows(
                 rowCount = rows.size,
                 rowHeights = rowHeights,
-                page1StartY = 164f,
-                nextPageStartY = 62f,
+                page1StartY = 142f + headerHeight,
+                nextPageStartY = 40f + headerHeight,
                 maxContentY = maxContentY
             )
 
@@ -118,13 +127,13 @@ object ReportPdfGenerator {
                         currentHold = currentHold,
                         strings = strings
                     )
-                    drawTableHeader(canvas, paints, afterBanner, strings)
+                    drawTableHeader(canvas, paints, afterBanner, strings, layout, includePhotoColumn = true)
                 } else {
-                    drawTableHeader(canvas, paints, 40f, strings)
+                    drawTableHeader(canvas, paints, 40f, strings, layout, includePhotoColumn = true)
                 }
 
                 if (indexRange.isEmpty()) {
-                    canvas.drawText(strings.noReportData, COL_DATE_X, currentY + 12f, paints.cell)
+                    canvas.drawText(strings.noReportData, layout.dateLeftX, currentY + 12f, paints.cell)
                 } else {
                     indexRange.forEachIndexed { localIdx, rowIdx ->
                         val rowHeight = rowHeights[rowIdx]
@@ -137,7 +146,9 @@ object ReportPdfGenerator {
                             rowHeight = rowHeight,
                             isAlternate = localIdx % 2 == 1,
                             showShopName = showShopInRows,
-                            strings = strings
+                            strings = strings,
+                            layout = layout,
+                            includePhotoColumn = true
                         )
                         currentY += rowHeight
                     }
@@ -170,10 +181,18 @@ object ReportPdfGenerator {
     ): Uri = withContext(Dispatchers.IO) {
         val paints = createPaints()
         val showShopInRows = isAllShops
+        val layout = computeColumnLayout(
+            paints = paints,
+            rows = rows,
+            showShopName = showShopInRows,
+            strings = strings,
+            includePhotoColumn = false
+        )
+        val headerHeight = measureTableHeaderHeight(paints, layout, strings, includePhotoColumn = false)
         val rowHeights = computeRowHeights(rows, showShopInRows, includeImages = false)
         val generatedOn = SimpleDateFormat("yyyy-MM-dd hh:mm a", Locale.getDefault()).format(Date())
 
-        val tableStartY = 164f
+        val tableStartY = 142f + headerHeight
         val bodyHeight = if (rows.isEmpty()) 44f else rowHeights.sum()
         val logicalHeight = (tableStartY + bodyHeight + 36f).coerceAtLeast(360f)
 
@@ -202,10 +221,10 @@ object ReportPdfGenerator {
                 currentHold = currentHold,
                 strings = strings
             )
-            var currentY = drawTableHeader(canvas, paints, afterBanner, strings, includePhotoColumn = false)
+            var currentY = drawTableHeader(canvas, paints, afterBanner, strings, layout, includePhotoColumn = false)
 
             if (rows.isEmpty()) {
-                canvas.drawText(strings.noReportData, IMG_COL_DATE_X, currentY + 14f, paints.cell)
+                canvas.drawText(strings.noReportData, layout.dateLeftX, currentY + 14f, paints.cell)
             } else {
                 rows.forEachIndexed { idx, row ->
                     val rowHeight = rowHeights[idx]
@@ -219,6 +238,7 @@ object ReportPdfGenerator {
                         isAlternate = idx % 2 == 1,
                         showShopName = showShopInRows,
                         strings = strings,
+                        layout = layout,
                         includePhotoColumn = false
                     )
                     currentY += rowHeight
@@ -236,6 +256,159 @@ object ReportPdfGenerator {
         } finally {
             bitmap.recycle()
         }
+    }
+
+    internal fun computeColumnLayout(
+        rows: List<StatementRow>,
+        showShopName: Boolean,
+        strings: AppStrings,
+        includePhotoColumn: Boolean
+    ): TableColumnLayout {
+        return computeColumnLayout(
+            paints = createPaints(),
+            rows = rows,
+            showShopName = showShopName,
+            strings = strings,
+            includePhotoColumn = includePhotoColumn
+        )
+    }
+
+    private fun computeColumnLayout(
+        paints: ReportPaints,
+        rows: List<StatementRow>,
+        showShopName: Boolean,
+        strings: AppStrings,
+        includePhotoColumn: Boolean
+    ): TableColumnLayout {
+        val totalTableWidth = PAGE_WIDTH - (2 * MARGIN_X) // 547pt
+        val maxThumbs = if (!includePhotoColumn) {
+            0
+        } else {
+            rows.maxOfOrNull {
+                ImageUtils.parseImageUris(it.transaction.imageUri).take(MAX_THUMBS_PER_ROW).size
+            } ?: 0
+        }
+
+        val photoWidth = when {
+            !includePhotoColumn -> 0f
+            maxThumbs == 0 -> maxOf(paints.colHeader.measureText(strings.colPhoto) + 12f, 44f)
+            maxThumbs == 1 -> 108f
+            maxThumbs == 2 -> 146f
+            else -> 174f
+        }
+        val availableTextWidth = totalTableWidth - photoWidth
+
+        val dateW = maxOf(
+            paints.colHeader.measureText(strings.colDate),
+            rows.maxOfOrNull { paints.cell.measureText(it.transaction.date) } ?: 0f,
+            46f
+        )
+        val maxTypeLabelW = rows.maxOfOrNull {
+            paints.deliveryType.measureText(strings.transactionTypeDisplay(it.transaction.type))
+        } ?: 0f
+        val maxShopSubW = if (showShopName) {
+            (rows.maxOfOrNull { paints.shopSub.measureText(it.transaction.shopName) } ?: 0f)
+                .coerceAtMost(112f)
+        } else {
+            0f
+        }
+        var typeW = maxOf(
+            paints.colHeader.measureText(strings.colType),
+            maxTypeLabelW,
+            maxShopSubW,
+            38f
+        )
+        val weightW = maxOf(
+            paints.colHeader.measureText(strings.colWeight),
+            rows.maxOfOrNull { paints.cell.measureText("${it.transaction.weight}") } ?: 0f,
+            34f
+        )
+        val touchW = maxOf(
+            paints.colHeader.measureText(strings.colTouch),
+            rows.maxOfOrNull {
+                paints.cell.measureText(
+                    StatementCalculator.formatTouch(it.transaction.touch, it.transaction.touchAdjustment)
+                )
+            } ?: 0f,
+            34f
+        )
+        val pureW = maxOf(
+            paints.colHeader.measureText(strings.colPure),
+            rows.maxOfOrNull { paints.cell.measureText("${it.transaction.pureWeight}") } ?: 0f,
+            34f
+        )
+
+        val balValueW = rows.maxOfOrNull { paints.balance.measureText("${it.runningBalance}") } ?: 0f
+        val balHeaderSingleW = paints.colHeader.measureText(strings.colBalanceFull)
+        val minRequiredGaps = 5f * 8f + 6f
+        val nonBalCols = dateW + typeW + weightW + touchW + pureW
+
+        val balW = if (nonBalCols + maxOf(balValueW, balHeaderSingleW) + minRequiredGaps <= availableTextWidth) {
+            maxOf(balValueW, balHeaderSingleW, 42f)
+        } else {
+            val twoLineWidth = measureBalancedTwoLineWidth(paints.colHeader, strings.colBalanceFull)
+            maxOf(balValueW, twoLineWidth, 42f)
+        }
+
+        // If a very long shop name caused tight spacing, trim only typeW slightly while keeping numeric columns intact
+        val targetMinGapTotal = if (includePhotoColumn) 38f else 48f
+        if (dateW + typeW + weightW + touchW + pureW + balW + targetMinGapTotal > availableTextWidth) {
+            val maxAllowedTypeW = (availableTextWidth - (dateW + weightW + touchW + pureW + balW + targetMinGapTotal))
+                .coerceAtLeast(maxOf(paints.colHeader.measureText(strings.colType), maxTypeLabelW, 38f))
+            typeW = minOf(typeW, maxAllowedTypeW)
+        }
+
+        val sumCols = dateW + typeW + weightW + touchW + pureW + balW
+        val totalSlack = (availableTextWidth - sumCols).coerceAtLeast(18f)
+        // Distribute remaining horizontal space evenly before & after every column in the row
+        val gapUnits = if (includePhotoColumn) 6.5f else 6.0f
+        val gap = (totalSlack / gapUnits).coerceAtLeast(3f)
+        val leftPad = (gap * 0.5f).coerceAtLeast(2f)
+        val rightPad = (gap * if (includePhotoColumn) 1.0f else 0.5f).coerceAtLeast(2f)
+
+        val dateLeftX = MARGIN_X + leftPad
+        val typeLeftX = dateLeftX + dateW + gap
+        val weightRightX = typeLeftX + typeW + gap + weightW
+        val touchRightX = weightRightX + gap + touchW
+        val pureRightX = touchRightX + gap + pureW
+        val balanceRightX = pureRightX + gap + balW
+        val photoLeftX = balanceRightX + rightPad
+        val photoMaxWidth = ((PAGE_WIDTH - MARGIN_X) - photoLeftX).coerceAtLeast(0f)
+
+        return TableColumnLayout(
+            dateLeftX = dateLeftX,
+            typeLeftX = typeLeftX,
+            typeMaxWidth = (typeW + gap * 0.45f).coerceAtLeast(38f),
+            weightRightX = weightRightX,
+            weightWidth = weightW,
+            touchRightX = touchRightX,
+            touchWidth = touchW,
+            pureRightX = pureRightX,
+            pureWidth = pureW,
+            balanceRightX = balanceRightX,
+            balanceWidth = balW,
+            photoLeftX = photoLeftX,
+            photoMaxWidth = photoMaxWidth,
+            gap = gap
+        )
+    }
+
+    private fun measureBalancedTwoLineWidth(paint: TextPaint, text: String): Float {
+        val trimmed = text.trim()
+        val fullW = paint.measureText(trimmed)
+        if (!trimmed.contains(' ')) return fullW
+        var bestW = fullW
+        for (i in trimmed.indices) {
+            if (trimmed[i] == ' ') {
+                val first = trimmed.substring(0, i).trim()
+                val second = trimmed.substring(i + 1).trim()
+                if (first.isNotEmpty() && second.isNotEmpty()) {
+                    val w = maxOf(paint.measureText(first), paint.measureText(second))
+                    if (w < bestW) bestW = w
+                }
+            }
+        }
+        return bestW + 4f
     }
 
     internal fun computeRowHeights(
@@ -283,13 +456,165 @@ object ReportPdfGenerator {
         return pages
     }
 
+    suspend fun generateProductsPdf(
+        context: Context,
+        products: List<Product>,
+        strings: AppStrings = EnglishStrings
+    ): Uri = withContext(Dispatchers.IO) {
+        val pdfDocument = PdfDocument()
+
+        try {
+            val paints = createPaints()
+            val rowHeights = computeProductRowHeights(products)
+            val maxContentY = PAGE_HEIGHT - 40f
+            val generatedOn = SimpleDateFormat("yyyy-MM-dd hh:mm a", Locale.getDefault()).format(Date())
+
+            val pages = paginateRows(
+                rowCount = products.size,
+                rowHeights = rowHeights,
+                page1StartY = 148f,
+                nextPageStartY = 48f,
+                maxContentY = maxContentY
+            )
+
+            val totalPages = pages.size
+            pages.forEachIndexed { pageIndex, indexRange ->
+                val pageBitmaps = loadProductBitmaps(
+                    context = context,
+                    products = products,
+                    indices = indexRange,
+                    maxDimension = PDF_IMAGE_MAX_DIM
+                )
+                val pageNumber = pageIndex + 1
+                val pageInfo = PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, pageNumber).create()
+                val page = pdfDocument.startPage(pageInfo)
+                val canvas = page.canvas
+
+                var currentY = if (pageNumber == 1) {
+                    canvas.drawRect(0f, 0f, PAGE_WIDTH.toFloat(), 74f, paints.headerBg)
+                    canvas.drawText("KKY SILVERS - Salem", MARGIN_X, 32f, paints.title)
+                    drawTextMultiline(
+                        canvas,
+                        strings.productsPdfTitle,
+                        paints.subtitle,
+                        MARGIN_X,
+                        44f,
+                        PAGE_WIDTH - (2 * MARGIN_X)
+                    )
+
+                    val summaryRect = RectF(MARGIN_X, 88f, PAGE_WIDTH - MARGIN_X, 122f)
+                    canvas.drawRoundRect(summaryRect, 8f, 8f, paints.summaryBg)
+                    canvas.drawText(strings.productsPdfTitle, MARGIN_X + 12f, 109f, paints.summaryLabel)
+                    paints.summaryLabel.textAlign = Paint.Align.RIGHT
+                    canvas.drawText(
+                        strings.productsCountLabel(products.size),
+                        PAGE_WIDTH - MARGIN_X - 12f,
+                        109f,
+                        paints.summaryLabel
+                    )
+                    paints.summaryLabel.textAlign = Paint.Align.LEFT
+
+                    canvas.drawLine(MARGIN_X, 140f, PAGE_WIDTH - MARGIN_X, 140f, paints.headerLine)
+                    148f
+                } else {
+                    canvas.drawLine(MARGIN_X, 40f, PAGE_WIDTH - MARGIN_X, 40f, paints.headerLine)
+                    48f
+                }
+
+                if (indexRange.isEmpty()) {
+                    canvas.drawText(strings.noProductsAdded, MARGIN_X + 8f, currentY + 18f, paints.cell)
+                } else {
+                    indexRange.forEachIndexed { localIdx, prodIdx ->
+                        val rowHeight = rowHeights[prodIdx]
+                        drawProductPdfRow(
+                            canvas = canvas,
+                            paints = paints,
+                            index = prodIdx + 1,
+                            product = products[prodIdx],
+                            bitmap = pageBitmaps[prodIdx],
+                            rowTop = currentY,
+                            rowHeight = rowHeight,
+                            isAlternate = localIdx % 2 == 1,
+                            strings = strings
+                        )
+                        currentY += rowHeight
+                    }
+                }
+
+                drawFooter(canvas, paints, generatedOn, pageNumber, totalPages, PAGE_HEIGHT.toFloat(), strings)
+                pdfDocument.finishPage(page)
+            }
+
+            val outFile = createOutputFile(context, "Products_Catalog", "pdf")
+            FileOutputStream(outFile).use { fos ->
+                pdfDocument.writeTo(fos)
+            }
+
+            FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", outFile)
+        } finally {
+            pdfDocument.close()
+        }
+    }
+
+    internal fun computeProductRowHeights(products: List<Product>): List<Float> {
+        return products.map { product ->
+            if (product.imageUri.isNotBlank()) 212f else 58f
+        }
+    }
+
+    private suspend fun loadHighResBitmap(
+        context: Context,
+        uriStr: String,
+        maxDimension: Int
+    ): Bitmap? {
+        return try {
+            val dataModel: Any = if (uriStr.startsWith("data:image/")) {
+                val base64Data = uriStr.substringAfter("base64,")
+                android.util.Base64.decode(base64Data, android.util.Base64.DEFAULT)
+            } else {
+                uriStr
+            }
+            val request = ImageRequest.Builder(context)
+                .data(dataModel)
+                .allowHardware(false)
+                .memoryCachePolicy(CachePolicy.DISABLED)
+                .size(maxDimension, maxDimension)
+                .scale(Scale.FIT)
+                .precision(Precision.INEXACT)
+                .build()
+            val result = context.imageLoader.execute(request)
+            (result as? SuccessResult)?.drawable?.let { drawable ->
+                (drawable as? BitmapDrawable)?.bitmap
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private suspend fun loadProductBitmaps(
+        context: Context,
+        products: List<Product>,
+        indices: List<Int>,
+        maxDimension: Int
+    ): Map<Int, Bitmap> = coroutineScope {
+        val jobs = indices.mapNotNull { idx ->
+            val firstUri = ImageUtils.parseImageUris(products[idx].imageUri).firstOrNull()
+                ?: products[idx].imageUri.trim().takeIf { it.isNotBlank() }
+                ?: return@mapNotNull null
+
+            async(Dispatchers.IO) {
+                loadHighResBitmap(context, firstUri, maxDimension)?.let { idx to it }
+            }
+        }
+        jobs.awaitAll().filterNotNull().toMap()
+    }
+
     private suspend fun loadRowBitmaps(
         context: Context,
         rows: List<StatementRow>,
         indices: List<Int>,
         maxDimension: Int
     ): Map<Int, List<Bitmap>> = coroutineScope {
-        val loader = context.imageLoader
         val jobs = indices.mapNotNull { idx ->
             val row = rows[idx]
             val uris = ImageUtils.parseImageUris(row.transaction.imageUri).take(MAX_THUMBS_PER_ROW)
@@ -297,28 +622,7 @@ object ReportPdfGenerator {
 
             async(Dispatchers.IO) {
                 val bitmaps = uris.mapNotNull { uriStr ->
-                    try {
-                        val dataModel: Any = if (uriStr.startsWith("data:image/")) {
-                            val base64Data = uriStr.substringAfter("base64,")
-                            android.util.Base64.decode(base64Data, android.util.Base64.DEFAULT)
-                        } else {
-                            uriStr
-                        }
-                        val request = ImageRequest.Builder(context)
-                            .data(dataModel)
-                            .allowHardware(false)
-                            .memoryCachePolicy(CachePolicy.DISABLED)
-                            .size(maxDimension, maxDimension)
-                            .scale(Scale.FIT)
-                            .precision(Precision.INEXACT)
-                            .build()
-                        val result = loader.execute(request)
-                        (result as? SuccessResult)?.drawable?.let { drawable ->
-                            (drawable as? BitmapDrawable)?.bitmap
-                        }
-                    } catch (_: Exception) {
-                        null
-                    }
+                    loadHighResBitmap(context, uriStr, maxDimension)
                 }
                 idx to bitmaps
             }
@@ -353,38 +657,101 @@ object ReportPdfGenerator {
         canvas.drawText("${strings.pdfReturnSummary}: ${totalReturn}g", MARGIN_X + 175f, 109f, paints.summaryLabel)
         canvas.drawText("${strings.pdfHoldSummary}: ${currentHold}g", PAGE_WIDTH - MARGIN_X - 12f, 109f, paints.holdSummary)
 
-        return 142f
+        return 134f
+    }
+
+    private fun buildHeaderLayout(
+        text: String,
+        paint: TextPaint,
+        maxWidth: Float,
+        align: Layout.Alignment
+    ): StaticLayout {
+        return StaticLayout.Builder.obtain(text, 0, text.length, paint, maxWidth.toInt().coerceAtLeast(16))
+            .setAlignment(align)
+            .setMaxLines(2)
+            .build()
+    }
+
+    private fun measureTableHeaderHeight(
+        paints: ReportPaints,
+        layout: TableColumnLayout,
+        strings: AppStrings,
+        includePhotoColumn: Boolean
+    ): Float {
+        val balLayout = buildHeaderLayout(
+            strings.colBalanceFull,
+            paints.colHeader,
+            layout.balanceWidth + layout.gap * 0.4f,
+            Layout.Alignment.ALIGN_OPPOSITE
+        )
+        val weightLayout = buildHeaderLayout(strings.colWeight, paints.colHeader, layout.weightWidth + 8f, Layout.Alignment.ALIGN_OPPOSITE)
+        val touchLayout = buildHeaderLayout(strings.colTouch, paints.colHeader, layout.touchWidth + 8f, Layout.Alignment.ALIGN_OPPOSITE)
+        val pureLayout = buildHeaderLayout(strings.colPure, paints.colHeader, layout.pureWidth + 8f, Layout.Alignment.ALIGN_OPPOSITE)
+        val photoHeight = if (includePhotoColumn) {
+            buildHeaderLayout(strings.colPhoto, paints.colHeader, layout.photoMaxWidth.coerceAtLeast(32f), Layout.Alignment.ALIGN_NORMAL).height
+        } else {
+            0
+        }
+        val maxContentH = maxOf(
+            balLayout.height,
+            weightLayout.height,
+            touchLayout.height,
+            pureLayout.height,
+            photoHeight,
+            12
+        )
+        return maxContentH.toFloat() + 8f
     }
 
     private fun drawTableHeader(
         canvas: Canvas,
         paints: ReportPaints,
-        y: Float,
+        topY: Float,
         strings: AppStrings,
+        layout: TableColumnLayout,
         includePhotoColumn: Boolean = true
     ): Float {
-        val dateX = if (includePhotoColumn) COL_DATE_X else IMG_COL_DATE_X
-        val typeX = if (includePhotoColumn) COL_TYPE_X else IMG_COL_TYPE_X
-        val weightX = if (includePhotoColumn) COL_WEIGHT_RIGHT_X else IMG_COL_WEIGHT_RIGHT_X
-        val touchX = if (includePhotoColumn) COL_TOUCH_RIGHT_X else IMG_COL_TOUCH_RIGHT_X
-        val pureX = if (includePhotoColumn) COL_PURE_RIGHT_X else IMG_COL_PURE_RIGHT_X
-        val balX = if (includePhotoColumn) COL_BAL_RIGHT_X else IMG_COL_BAL_RIGHT_X
-
-        canvas.drawText(strings.colDate, dateX, y, paints.colHeader)
-        canvas.drawText(strings.colType, typeX, y, paints.colHeader)
-
-        paints.colHeader.textAlign = Paint.Align.RIGHT
-        canvas.drawText(strings.colWeight, weightX, y, paints.colHeader)
-        canvas.drawText(strings.colTouch, touchX, y, paints.colHeader)
-        canvas.drawText(strings.colPure, pureX, y, paints.colHeader)
-        canvas.drawText(strings.colBalanceFull, balX, y, paints.colHeader)
-        paints.colHeader.textAlign = Paint.Align.LEFT
-
-        if (includePhotoColumn) {
-            canvas.drawText(strings.colPhoto, COL_PHOTO_X, y, paints.colHeader)
+        val dateLayout = buildHeaderLayout(strings.colDate, paints.colHeader, 80f, Layout.Alignment.ALIGN_NORMAL)
+        val typeLayout = buildHeaderLayout(strings.colType, paints.colHeader, layout.typeMaxWidth, Layout.Alignment.ALIGN_NORMAL)
+        val weightLayout = buildHeaderLayout(strings.colWeight, paints.colHeader, layout.weightWidth + 8f, Layout.Alignment.ALIGN_OPPOSITE)
+        val touchLayout = buildHeaderLayout(strings.colTouch, paints.colHeader, layout.touchWidth + 8f, Layout.Alignment.ALIGN_OPPOSITE)
+        val pureLayout = buildHeaderLayout(strings.colPure, paints.colHeader, layout.pureWidth + 8f, Layout.Alignment.ALIGN_OPPOSITE)
+        val balLayoutWidth = (layout.balanceWidth + layout.gap * 0.45f).coerceAtLeast(42f)
+        val balLayout = buildHeaderLayout(strings.colBalanceFull, paints.colHeader, balLayoutWidth, Layout.Alignment.ALIGN_OPPOSITE)
+        val photoLayout = if (includePhotoColumn) {
+            buildHeaderLayout(strings.colPhoto, paints.colHeader, layout.photoMaxWidth.coerceAtLeast(32f), Layout.Alignment.ALIGN_NORMAL)
+        } else {
+            null
         }
 
-        val lineY = y + 6f
+        val maxH = maxOf(
+            dateLayout.height,
+            typeLayout.height,
+            weightLayout.height,
+            touchLayout.height,
+            pureLayout.height,
+            balLayout.height,
+            photoLayout?.height ?: 0
+        ).toFloat()
+
+        fun drawBottomAligned(sl: StaticLayout, leftX: Float) {
+            canvas.save()
+            canvas.translate(leftX, topY + (maxH - sl.height))
+            sl.draw(canvas)
+            canvas.restore()
+        }
+
+        drawBottomAligned(dateLayout, layout.dateLeftX)
+        drawBottomAligned(typeLayout, layout.typeLeftX)
+        drawBottomAligned(weightLayout, layout.weightRightX - weightLayout.width)
+        drawBottomAligned(touchLayout, layout.touchRightX - touchLayout.width)
+        drawBottomAligned(pureLayout, layout.pureRightX - pureLayout.width)
+        drawBottomAligned(balLayout, layout.balanceRightX - balLayout.width)
+        if (photoLayout != null) {
+            drawBottomAligned(photoLayout, layout.photoLeftX)
+        }
+
+        val lineY = topY + maxH + 5f
         canvas.drawLine(MARGIN_X, lineY, PAGE_WIDTH - MARGIN_X, lineY, paints.headerLine)
         return lineY + 2f
     }
@@ -399,6 +766,7 @@ object ReportPdfGenerator {
         isAlternate: Boolean,
         showShopName: Boolean,
         strings: AppStrings,
+        layout: TableColumnLayout,
         includePhotoColumn: Boolean = true
     ) {
         val tx = row.transaction
@@ -415,49 +783,40 @@ object ReportPdfGenerator {
             else -> rowTop + 16f
         }
 
-        val dateX = if (includePhotoColumn) COL_DATE_X else IMG_COL_DATE_X
-        val typeX = if (includePhotoColumn) COL_TYPE_X else IMG_COL_TYPE_X
-        val weightX = if (includePhotoColumn) COL_WEIGHT_RIGHT_X else IMG_COL_WEIGHT_RIGHT_X
-        val touchX = if (includePhotoColumn) COL_TOUCH_RIGHT_X else IMG_COL_TOUCH_RIGHT_X
-        val pureX = if (includePhotoColumn) COL_PURE_RIGHT_X else IMG_COL_PURE_RIGHT_X
-        val balX = if (includePhotoColumn) COL_BAL_RIGHT_X else IMG_COL_BAL_RIGHT_X
-
-        canvas.drawText(tx.date, dateX, textY, paints.cell)
+        canvas.drawText(tx.date, layout.dateLeftX, textY, paints.cell)
 
         val typeEnum = TransactionType.fromLabel(tx.type)
         val typePaint = if (typeEnum.isDeliveryType) paints.deliveryType else paints.returnType
         val displayType = strings.transactionTypeDisplay(tx.type)
-        drawTextMultiline(canvas, displayType, typePaint, typeX, textY - 9f, if (includePhotoColumn) 68f else 90f)
+        drawTextMultiline(canvas, displayType, typePaint, layout.typeLeftX, textY - 9f, layout.typeMaxWidth)
 
         paints.cell.textAlign = Paint.Align.RIGHT
-        canvas.drawText("${tx.weight}", weightX, textY, paints.cell)
+        canvas.drawText("${tx.weight}", layout.weightRightX, textY, paints.cell)
         canvas.drawText(
             StatementCalculator.formatTouch(tx.touch, tx.touchAdjustment),
-            touchX,
+            layout.touchRightX,
             textY,
             paints.cell
         )
-        canvas.drawText("${tx.pureWeight}", pureX, textY, paints.cell)
+        canvas.drawText("${tx.pureWeight}", layout.pureRightX, textY, paints.cell)
         paints.cell.textAlign = Paint.Align.LEFT
 
         val activeBalancePaint = if (row.runningBalance < 0) paints.negativeBalance else paints.balance
         activeBalancePaint.textAlign = Paint.Align.RIGHT
-        canvas.drawText("${row.runningBalance}", balX, textY, activeBalancePaint)
+        canvas.drawText("${row.runningBalance}", layout.balanceRightX, textY, activeBalancePaint)
         activeBalancePaint.textAlign = Paint.Align.LEFT
 
         if (hasShopSub) {
-            drawTextMultiline(canvas, tx.shopName, paints.shopSub, typeX, textY + 4f, if (includePhotoColumn) 145f else 200f)
+            drawTextMultiline(canvas, tx.shopName, paints.shopSub, layout.typeLeftX, textY + 4f, layout.typeMaxWidth)
         }
 
         if (includePhotoColumn) {
             if (bitmaps.isNotEmpty()) {
                 val count = bitmaps.size.coerceAtMost(MAX_THUMBS_PER_ROW)
-                val maxSlotWidth = when (count) {
-                    1 -> 110f
-                    2 -> 76f
-                    else -> 58f
-                }
-                var cursorX = COL_PHOTO_X
+                val availablePhotoW = layout.photoMaxWidth.coerceAtLeast(36f)
+                val maxSlotWidth = ((availablePhotoW - (count - 1) * THUMB_GAP) / count.toFloat())
+                    .coerceIn(32f, 108f)
+                var cursorX = layout.photoLeftX
                 bitmaps.take(MAX_THUMBS_PER_ROW).forEach { bmp ->
                     val drawnWidth = drawFittedBitmap(
                         canvas = canvas,
@@ -472,9 +831,93 @@ object ReportPdfGenerator {
                     cursorX += drawnWidth + THUMB_GAP
                 }
             } else {
-                canvas.drawText("-", COL_PHOTO_X + 12f, textY, paints.shopSub)
+                canvas.drawText("-", layout.photoLeftX + 12f, textY, paints.shopSub)
             }
         }
+
+        canvas.drawLine(MARGIN_X, rowBottom, PAGE_WIDTH - MARGIN_X, rowBottom, paints.line)
+    }
+
+    private fun drawProductPdfRow(
+        canvas: Canvas,
+        paints: ReportPaints,
+        index: Int,
+        product: Product,
+        bitmap: Bitmap?,
+        rowTop: Float,
+        rowHeight: Float,
+        isAlternate: Boolean,
+        strings: AppStrings
+    ) {
+        val rowBottom = rowTop + rowHeight
+        if (isAlternate) {
+            canvas.drawRect(MARGIN_X, rowTop, PAGE_WIDTH - MARGIN_X, rowBottom, paints.altRowBg)
+        }
+
+        val hasImageSlot = product.imageUri.isNotBlank()
+        val contentLeft = MARGIN_X + 8f
+        val contentRight = PAGE_WIDTH - MARGIN_X - 8f
+        val contentWidth = contentRight - contentLeft
+
+        val infoTopY = if (hasImageSlot) {
+            val imageTop = rowTop + 10f
+            val imageBoxHeight = 140f
+            val imageBoxRect = RectF(contentLeft, imageTop, contentRight, imageTop + imageBoxHeight)
+
+            if (bitmap != null && !bitmap.isRecycled && bitmap.width > 0 && bitmap.height > 0) {
+                val scale = minOf(contentWidth / bitmap.width.toFloat(), imageBoxHeight / bitmap.height.toFloat())
+                val destWidth = (bitmap.width * scale).coerceAtLeast(1f)
+                val destHeight = (bitmap.height * scale).coerceAtLeast(1f)
+                val left = contentLeft + (contentWidth - destWidth) / 2f
+                val top = imageTop + (imageBoxHeight - destHeight) / 2f
+                val dest = RectF(left, top, left + destWidth, top + destHeight)
+                canvas.drawBitmap(bitmap, null, dest, paints.bitmap)
+                canvas.drawRect(dest, paints.thumbBorder)
+            } else {
+                canvas.drawRect(imageBoxRect, paints.thumbBorder)
+                canvas.drawText("-", imageBoxRect.centerX() - 2f, imageBoxRect.centerY() + 3f, paints.shopSub)
+            }
+            imageTop + imageBoxHeight + 10f
+        } else {
+            rowTop + 10f
+        }
+
+        val namePaint = TextPaint(paints.balance).apply { textSize = 11.5f }
+        val categoryPaint = TextPaint(paints.deliveryType).apply { textSize = 9.5f }
+        val weightPaint = TextPaint(paints.cell).apply { textSize = 10f }
+
+        val titleText = "$index. ${product.productName}"
+        val titleLayout = StaticLayout.Builder.obtain(
+            titleText,
+            0,
+            titleText.length,
+            namePaint,
+            contentWidth.toInt().coerceAtLeast(40)
+        )
+            .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+            .setMaxLines(2)
+            .build()
+
+        canvas.save()
+        canvas.translate(contentLeft, infoTopY)
+        titleLayout.draw(canvas)
+        canvas.restore()
+
+        val metaY = infoTopY + titleLayout.height + 14f
+        val weightText = "${strings.defaultWeightLabel}: ${product.defaultWeight} g"
+        val weightWidth = weightPaint.measureText(weightText)
+        val catMaxWidth = (contentWidth - weightWidth - 16f).coerceAtLeast(80f)
+        drawTextMultiline(
+            canvas,
+            "${strings.categoryLabel}: ${product.category}",
+            categoryPaint,
+            contentLeft,
+            metaY - 9f,
+            catMaxWidth
+        )
+        weightPaint.textAlign = Paint.Align.RIGHT
+        canvas.drawText(weightText, contentRight, metaY, weightPaint)
+        weightPaint.textAlign = Paint.Align.LEFT
 
         canvas.drawLine(MARGIN_X, rowBottom, PAGE_WIDTH - MARGIN_X, rowBottom, paints.line)
     }

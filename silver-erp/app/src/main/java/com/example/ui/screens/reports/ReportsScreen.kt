@@ -34,9 +34,9 @@ import com.example.data.model.StatementRow
 import com.example.data.model.Transaction
 import com.example.data.model.TransactionType
 import com.example.ui.localization.LocalAppStrings
-import com.example.ui.theme.DeliveryBlue
-import com.example.ui.theme.HoldAmber
-import com.example.ui.theme.ReturnGreen
+import com.example.ui.theme.adaptiveDeliveryColor
+import com.example.ui.theme.adaptiveHoldColor
+import com.example.ui.theme.adaptiveReturnColor
 import com.example.util.ReportPdfGenerator
 import kotlinx.coroutines.launch
 
@@ -158,10 +158,15 @@ fun ReportsScreen(
         ctx.startActivity(Intent.createChooser(sendIntent, strings.textShareTitle))
     }
 
+    val deliveryColor = adaptiveDeliveryColor()
+    val returnColor = adaptiveReturnColor()
+    val holdColor = adaptiveHoldColor()
+    val subtleTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -269,21 +274,30 @@ fun ReportsScreen(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceAround
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(strings.totalDelivery, style = MaterialTheme.typography.labelSmall, color = Color.Gray)
-                        Text("$roundedDelivery g", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = DeliveryBlue)
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(strings.totalDelivery, style = MaterialTheme.typography.labelSmall, color = subtleTextColor, textAlign = TextAlign.Center)
+                        Text("$roundedDelivery g", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = deliveryColor, textAlign = TextAlign.Center)
                     }
 
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(strings.totalReturn, style = MaterialTheme.typography.labelSmall, color = Color.Gray)
-                        Text("$roundedReturn g", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = ReturnGreen)
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(strings.totalReturn, style = MaterialTheme.typography.labelSmall, color = subtleTextColor, textAlign = TextAlign.Center)
+                        Text("$roundedReturn g", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = returnColor, textAlign = TextAlign.Center)
                     }
 
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(strings.currentHold, style = MaterialTheme.typography.labelSmall, color = Color.Gray)
-                        Text("$roundedHold g", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold, color = HoldAmber)
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(strings.currentHold, style = MaterialTheme.typography.labelSmall, color = subtleTextColor, textAlign = TextAlign.Center)
+                        Text("$roundedHold g", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold, color = holdColor, textAlign = TextAlign.Center)
                     }
                 }
             }
@@ -301,7 +315,7 @@ fun ReportsScreen(
 
         if (statementRows.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(strings.noReportData, color = Color.Gray)
+                Text(strings.noReportData, color = subtleTextColor)
             }
         } else {
             Card(
@@ -357,7 +371,7 @@ fun ReportsScreen(
                     icon = Icons.Default.Image,
                     title = strings.shareAsImage,
                     subtitle = strings.shareAsImageDesc,
-                    iconTint = DeliveryBlue,
+                    iconTint = deliveryColor,
                     onClick = {
                         showShareSheet = false
                         shareImageReport(context)
@@ -379,7 +393,7 @@ fun ReportsScreen(
                     icon = Icons.Default.Description,
                     title = strings.shareAsText,
                     subtitle = strings.shareAsTextDesc,
-                    iconTint = ReturnGreen,
+                    iconTint = returnColor,
                     onClick = {
                         showShareSheet = false
                         shareTextReport(context)
@@ -446,59 +460,73 @@ private fun ShareOptionItem(
 @Composable
 private fun StatementTableHeader() {
     val strings = LocalAppStrings.current
+    val headerColor = MaterialTheme.colorScheme.onSurface
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
-            .padding(horizontal = 10.dp, vertical = 10.dp),
+            .padding(horizontal = 8.dp, vertical = 9.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = strings.colDate,
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
-            fontSize = 11.sp,
-            modifier = Modifier.weight(1.3f)
+            fontSize = 9.5.sp,
+            color = headerColor,
+            maxLines = 1,
+            modifier = Modifier.weight(1.28f)
         )
         Text(
             text = strings.colType,
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
-            fontSize = 11.sp,
-            modifier = Modifier.weight(1.0f)
+            fontSize = 9.5.sp,
+            color = headerColor,
+            maxLines = 1,
+            modifier = Modifier.weight(1.08f)
         )
         Text(
             text = strings.colWeight,
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
-            fontSize = 11.sp,
+            fontSize = 9.5.sp,
+            color = headerColor,
             textAlign = TextAlign.End,
-            modifier = Modifier.weight(0.95f)
+            maxLines = 1,
+            modifier = Modifier.weight(0.88f)
         )
         Text(
             text = strings.colTouch,
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
-            fontSize = 11.sp,
+            fontSize = 9.5.sp,
+            color = headerColor,
             textAlign = TextAlign.End,
-            modifier = Modifier.weight(0.9f)
+            maxLines = 1,
+            modifier = Modifier.weight(0.90f)
         )
         Text(
             text = strings.colPure,
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
-            fontSize = 11.sp,
+            fontSize = 9.5.sp,
+            color = headerColor,
             textAlign = TextAlign.End,
-            modifier = Modifier.weight(1.0f)
+            maxLines = 1,
+            modifier = Modifier.weight(0.92f)
         )
         Text(
             text = strings.colBalanceShort,
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
-            fontSize = 10.5.sp,
-            lineHeight = 13.sp,
+            fontSize = 8.5.sp,
+            lineHeight = 10.5.sp,
+            color = headerColor,
             textAlign = TextAlign.End,
-            modifier = Modifier.weight(1.4f)
+            maxLines = 2,
+            modifier = Modifier.weight(1.44f)
         )
     }
 }
@@ -512,75 +540,84 @@ private fun StatementTableRow(
     val strings = LocalAppStrings.current
     val tx = row.transaction
     val typeEnum = TransactionType.fromLabel(tx.type)
-    val typeColor = if (typeEnum.isDeliveryType) DeliveryBlue else ReturnGreen
-    val balanceColor = if (row.runningBalance < 0) MaterialTheme.colorScheme.error else Color(0xFF0F172A)
+    val typeColor = if (typeEnum.isDeliveryType) adaptiveDeliveryColor() else adaptiveReturnColor()
+    val balanceColor = if (row.runningBalance < 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+    val cellColor = MaterialTheme.colorScheme.onSurface
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .background(
-                if (isAlternate) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.18f)
+                if (isAlternate) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.22f)
                 else Color.Transparent
             )
-            .padding(horizontal = 10.dp, vertical = 9.dp)
+            .padding(horizontal = 8.dp, vertical = 8.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 text = tx.date,
                 style = MaterialTheme.typography.bodySmall,
-                fontSize = 10.5.sp,
+                fontSize = 9.5.sp,
+                color = cellColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1.3f)
+                modifier = Modifier.weight(1.28f)
             )
             Text(
                 text = strings.transactionTypeDisplay(tx.type),
                 style = MaterialTheme.typography.bodySmall,
-                fontSize = 10.5.sp,
+                fontSize = 9.5.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = typeColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1.0f)
+                modifier = Modifier.weight(1.08f)
             )
             Text(
                 text = "${tx.weight}",
                 style = MaterialTheme.typography.bodySmall,
-                fontSize = 10.5.sp,
+                fontSize = 9.5.sp,
+                color = cellColor,
                 textAlign = TextAlign.End,
                 maxLines = 1,
-                modifier = Modifier.weight(0.95f)
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(0.88f)
             )
             Text(
                 text = StatementCalculator.formatTouch(tx.touch, tx.touchAdjustment),
                 style = MaterialTheme.typography.bodySmall,
-                fontSize = 10.sp,
+                fontSize = 9.sp,
+                color = cellColor,
                 textAlign = TextAlign.End,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(0.9f)
+                modifier = Modifier.weight(0.90f)
             )
             Text(
                 text = "${tx.pureWeight}",
                 style = MaterialTheme.typography.bodySmall,
-                fontSize = 10.5.sp,
+                fontSize = 9.5.sp,
                 fontWeight = FontWeight.Medium,
+                color = cellColor,
                 textAlign = TextAlign.End,
                 maxLines = 1,
-                modifier = Modifier.weight(1.0f)
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(0.92f)
             )
             Text(
                 text = "${row.runningBalance}",
                 style = MaterialTheme.typography.bodySmall,
-                fontSize = 10.5.sp,
+                fontSize = 9.5.sp,
                 fontWeight = FontWeight.Bold,
                 color = balanceColor,
                 textAlign = TextAlign.End,
                 maxLines = 1,
-                modifier = Modifier.weight(1.4f)
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1.44f)
             )
         }
 
@@ -588,8 +625,8 @@ private fun StatementTableRow(
             Text(
                 text = tx.shopName,
                 style = MaterialTheme.typography.labelSmall,
-                fontSize = 9.5.sp,
-                color = Color.Gray,
+                fontSize = 9.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 2.dp)
